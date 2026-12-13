@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">TechDaily</string>
+    <string name="generic_error">Something went wrong. Please try again.</string>
 
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Sign in to continue your daily practice.</string>
@@ -22,6 +23,16 @@
     <string name="profile_action">Profile</string>
     <string name="preferences_action">Preferences</string>
 
+    <string name="nav_home">Home</string>
+    <string name="nav_challenges">Challenges</string>
+    <string name="nav_attempts">Attempts</string>
+    <string name="nav_profile">Profile</string>
+    <string name="home_explore_title">Explore</string>
+    <string name="home_library_title">Challenge library</string>
+    <string name="home_library_subtitle">Browse every challenge</string>
+    <string name="home_attempts_title">My attempts</string>
+    <string name="home_attempts_subtitle">Revisit saved solutions</string>
+
     <string name="profile_title">Profile</string>
     <string name="save_action">Save</string>
     <string name="sign_out_action">Sign out</string>
@@ -34,4 +45,45 @@
     <string name="reminder_enabled_label">Daily reminder</string>
     <string name="reminder_time_label">Reminder time (HH:MM)</string>
     <string name="no_language">No preference</string>
+
+    <!-- Coding challenges -->
+    <string name="challenges_title">Coding challenges</string>
+    <string name="challenges_action">Coding challenges</string>
+    <string name="attempts_action">My attempts</string>
+    <string name="attempts_title">My attempts</string>
+    <string name="today_challenge_title">Today\'s challenge</string>
+    <string name="previous_challenges_title">Previous challenges</string>
+    <string name="no_today_challenge">No challenge is published for today yet.</string>
+    <string name="no_challenges">No challenges yet. Check back soon.</string>
+    <string name="no_attempts">You have not saved any solutions yet.</string>
+    <string name="open_challenge_action">Open challenge</string>
+    <plurals name="hints_count">
+        <item quantity="one">%1$d hint</item>
+        <item quantity="other">%1$d hints</item>
+    </plurals>
+    <string name="challenge_meta">%1$s · %2$s · %3$s</string>
+    <string name="requirements_title">Requirements</string>
+    <string name="examples_title">Examples</string>
+    <string name="language_selector_label">Language</string>
+    <string name="starter_code_action">Insert starter code</string>
+    <string name="solution_label">Your solution</string>
+    <string name="save_solution_action">Save solution</string>
+    <string name="complete_challenge_action">Mark complete</string>
+    <string name="completed_label">Completed</string>
+    <string name="in_progress_label">In progress</string>
+    <string name="hints_title">Hints</string>
+    <string name="show_hint_action">Show next hint</string>
+    <string name="no_more_hints">No more hints</string>
+    <string name="no_hints">This challenge has no hints.</string>
+    <string name="reveal_solution_action">Reveal reference solution</string>
+    <string name="reveal_solution_title">Reveal reference solution?</string>
+    <string name="reveal_solution_message">Try your own solution first. The reference solution will appear below.</string>
+    <string name="reveal_action">Reveal</string>
+    <string name="cancel_action">Cancel</string>
+    <string name="reference_solution_title">Reference solution</string>
+    <string name="choose_language_first">Choose a language first</string>
+    <string name="write_solution_first">Write a solution before saving</string>
+    <string name="solution_saved">Solution saved</string>
+    <string name="challenge_completed">Challenge marked complete</string>
+    <string name="attempt_meta">%1$s · %2$s</string>
 </resources>

@@ -272,5 +272,25 @@ When reporting implementation work, include:
 3. **How it works:** concise implementation explanation.
 4. **Validation:** type checks, Gradle build, lint, tests, and manual checks (emulator/device) actually performed.
 5. **Remaining work:** known limitations or next step.
+6. **External provider setup (user handoff):** integrating an external API or service into the codebase remains the agent's responsibility. The user's responsibility is only what the agent cannot do: create the provider project/account, generate the API key or credential, and put the real values into `.env` or another local credential file. After implementing the feature, explain:
+   - which provider/API is required and what it is used for;
+   - where to obtain the credentials (provider console/dashboard URL);
+   - which credential values are needed and the exact environment variable names to add to `.env` (keep placeholders only in `.env.example`, never real values);
+   - any client-side configuration file or build field (for example `google-services.json` or a `BuildConfig` value) and where it belongs;
+   - a short step-by-step guide for wiring everything in.
+
+   The agent still does all the code-side work: the provider adapter/client, reading configuration from the environment, validation with a clear startup or runtime error when a credential is missing, wiring into the feature, error/timeout handling, and tests with mocked responses. Only the account creation, key generation, and secret entry are left to the user.
+
+   Example: after implementing notifications with FCM, the agent integrates the FCM client and server code and documents the setup; the user creates the Firebase project, registers the Android app, downloads `google-services.json` into the app module, and adds the server-side FCM credentials to `.env`.
+
+   Never ask the user to paste secrets into chat, never commit credentials, and never fabricate real keys. Make the code work once the credentials are supplied, and state clearly what remains blocked until then.
 
 Be direct. Do not claim a feature is production-ready without evidence.
+
+## 17. Device Workflow and Manual Testing
+
+- Always target the physical Android device over **wireless debugging** (`adb pair <ip>:<port> <code>`, then `adb connect <ip>:<port>`). Do not require a USB cable or an emulator unless the user explicitly asks for one.
+- Reconnect with `adb connect` when the device drops, and re-run `adb reverse tcp:3000 tcp:3000` whenever the app must reach the local API.
+- The **user performs manual testing** on the device. Do not drive the UI with adb input automation (taps, text entry, navigation) for feature verification unless the user explicitly asks.
+- After installing a build, hand the device over, state briefly what to test, and wait for the user's findings before making further device changes.
+- Automated checks (Gradle build, lint, unit/instrumented tests) remain the agent's responsibility and must be reported honestly, separately from the user's manual testing.

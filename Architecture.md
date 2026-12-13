@@ -785,8 +785,13 @@ Every feature must:
 
 These decisions should be documented when the relevant phase begins:
 
-1. Whether users can maintain multiple saved attempts per challenge or one editable attempt per language.
-2. Whether the daily content publishing date is global (`Asia/Manila` initially) or based on each user's timezone.
+1. ~~Whether users can maintain multiple saved attempts per challenge or one editable attempt per language.~~
+   **Resolved (Phase 3):** the MVP keeps one editable attempt per user, challenge, and language
+   (unique constraint). Reopening a challenge restores the saved solution; completing marks the
+   same attempt done. Multiple submissions can be reconsidered later.
+2. ~~Whether the daily content publishing date is global (`Asia/Manila` initially) or based on each user's timezone.~~
+   **Resolved (Phase 3):** the daily content date is global and evaluated in `CONTENT_TIMEZONE`
+   (`Asia/Manila` initially). Per-user timezones are used for preferences and, later, reminders.
 3. ~~Whether account verification and password reset are required for the first public release.~~
    **Resolved (Phase 2):** deferred. Phase 2 implements registration, login, logout, refresh,
    and preferences. Email verification and password reset require an email provider and will
@@ -805,5 +810,15 @@ Additional Phase 2 decisions:
 - Password hashing: Argon2id.
 - Tokens: short-lived access JWT plus a rotating, revocable refresh token stored hashed in the database.
 - Access tokens are not stored server-side; logout revokes the refresh token, and the access token expires on its own short TTL.
+
+Additional Phase 3 decisions:
+
+- Hints are stored in a `challenge_hints` table (ordered) instead of a JSON column, so they can be
+  revealed progressively and remain portable across MySQL and PostgreSQL.
+- Challenge detail responses never include hints or the reference solution; both have dedicated
+  endpoints reached only through explicit user action.
+- `daily_contents.content_date` is a `DATE` stored at UTC midnight and evaluated in
+  `CONTENT_TIMEZONE`. `timezone_policy` records the timezone used for each row.
+- Attempts require an active programming language; the challenge itself stays language-neutral.
 
 Do not silently make major product or data-model decisions. Record the decision and its rationale in this document.

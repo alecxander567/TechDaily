@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes";
+import { challengesRouter } from "../modules/challenges/challenges.routes";
+import { dailyContentRouter } from "../modules/daily-content/daily-content.routes";
 import { preferencesRouter } from "../modules/preferences/preferences.routes";
 import { programmingLanguagesRouter } from "../modules/programming-languages/programming-languages.routes";
 import { usersRouter } from "../modules/users/users.routes";
@@ -12,3 +14,5 @@ apiRouter.use("/auth", authRouter);
 apiRouter.use("/users/me/preferences", preferencesRouter);
 apiRouter.use("/users", usersRouter);
 apiRouter.use("/programming-languages", programmingLanguagesRouter);
+apiRouter.use("/challenges", challengesRouter);
+apiRouter.use("/daily-content", dailyContentRouter);

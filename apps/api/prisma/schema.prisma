@@ -33,6 +33,29 @@ enum ChallengeDifficulty {
   HARD
 }
 
+enum ChallengeStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// Mirrors the daily content lifecycle in Architecture.md section 10.
+enum ContentStatus {
+  DRAFT
+  NEEDS_REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+  REJECTED
+  FAILED
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -42,8 +65,9 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  preferences   UserPreference?
-  refreshTokens RefreshToken[]
+  preferences       UserPreference?
+  refreshTokens     RefreshToken[]
+  challengeAttempts UserChallengeAttempt[]
 
   @@map("users")
 }
@@ -60,7 +84,7 @@ model UserPreference {
   createdAt           DateTime            @default(now()) @map("created_at")
   updatedAt           DateTime            @updatedAt @map("updated_at")
 
-  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   preferredLanguage ProgrammingLanguage? @relation(fields: [preferredLanguageId], references: [id], onDelete: SetNull)
 
   @@map("user_preferences")
@@ -73,7 +97,9 @@ model ProgrammingLanguage {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
 
-  preferences UserPreference[]
+  preferences       UserPreference[]
+  challengeVersions ChallengeLanguageVersion[]
+  challengeAttempts UserChallengeAttempt[]
 
   @@map("programming_languages")
 }
@@ -90,4 +116,95 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+// Language-neutral challenge definition. Hints and language-specific code live
+// in their own tables so they can be revealed and selected independently.
+model CodingChallenge {
+  id                String              @id @default(uuid())
+  title             String
+  description       String              @db.Text
+  difficulty        ChallengeDifficulty
+  category          String
+  requirements      String              @db.Text
+  examples          String              @db.Text
+  referenceSolution String              @map("reference_solution") @db.Text
+  status            ChallengeStatus     @default(DRAFT)
+  publishedAt       DateTime?           @map("published_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  hints            ChallengeHint[]
+  languageVersions ChallengeLanguageVersion[]
+  attempts         UserChallengeAttempt[]
+  dailyContents    DailyContent[]
+
+  @@index([status, publishedAt])
+  @@map("coding_challenges")
+}
+
+model ChallengeHint {
+  id          String          @id @default(uuid())
+  challengeId String          @map("challenge_id")
+  content     String          @db.Text
+  sortOrder   Int             @map("sort_order")
+  challenge   CodingChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, sortOrder])
+  @@map("challenge_hints")
+}
+
+model ChallengeLanguageVersion {
+  id                String              @id @default(uuid())
+  challengeId       String              @map("challenge_id")
+  languageId        String              @map("language_id")
+  starterCode       String              @map("starter_code") @db.Text
+  referenceSolution String              @map("reference_solution") @db.Text
+  challenge         CodingChallenge     @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  language          ProgrammingLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, languageId])
+  @@map("challenge_language_versions")
+}
+
+// One editable attempt per user, challenge, and language for the MVP. Retaking
+// a challenge reuses the same row unless it was completed.
+model UserChallengeAttempt {
+  id           String        @id @default(uuid())
+  userId       String        @map("user_id")
+  challengeId  String        @map("challenge_id")
+  languageId   String        @map("language_id")
+  solutionText String        @map("solution_text") @db.Text
+  status       AttemptStatus @default(IN_PROGRESS)
+  startedAt    DateTime      @default(now()) @map("started_at")
+  completedAt  DateTime?     @map("completed_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge CodingChallenge     @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  language  ProgrammingLanguage @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId, languageId])
+  @@index([userId, status])
+  @@map("user_challenge_attempts")
+}
+
+// Groups the content for one publication date. The insight relation is added
+// with the insights feature; the date is evaluated in the configured content
+// timezone (a global publishing date for the MVP).
+model DailyContent {
+  id             String        @id @default(uuid())
+  contentDate    DateTime      @map("content_date") @db.Date
+  timezonePolicy String        @map("timezone_policy")
+  challengeId    String?       @map("challenge_id")
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?     @map("published_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  challenge CodingChallenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+
+  @@unique([contentDate])
+  @@index([status, contentDate])
+  @@map("daily_contents")
 }

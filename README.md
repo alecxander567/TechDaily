@@ -330,7 +330,7 @@ Not included initially:
 
 ## Current Project Status
 
-**Status:** Phases 1–2 complete (project foundation; authentication and user preferences).
+**Status:** Phases 1–3 complete (project foundation; authentication and user preferences; daily coding challenges).
 
 Phase 2 includes:
 
@@ -340,7 +340,15 @@ Phase 2 includes:
 - Profile and preference screens (experience level, difficulty, language, timezone, reminders).
 - Backend integration tests for authentication, token reuse, validation, and per-user isolation.
 
-**Next milestone:** Phase 3 — Daily Coding Challenges.
+Phase 3 includes:
+
+- Challenge, hint, language-version, attempt, and daily-content data models.
+- Challenge list/detail APIs, daily challenge retrieval, progressive hints, and reference-solution reveal.
+- One editable saved attempt per user, challenge, and language, with completion and attempt history.
+- Android challenge browser, manual solution editor, hints/solution reveal, and attempt history screens.
+- Backend integration tests for publishing visibility, ownership isolation, completion, and daily content.
+
+**Next milestone:** Phase 4 — Daily Tech Insights.
 
 ## License
 

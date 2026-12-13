@@ -8,6 +8,11 @@ export async function resetDatabase(): Promise<void> {
     return;
   }
 
+  await prisma.dailyContent.deleteMany();
+  await prisma.userChallengeAttempt.deleteMany();
+  await prisma.challengeLanguageVersion.deleteMany();
+  await prisma.challengeHint.deleteMany();
+  await prisma.codingChallenge.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.userPreference.deleteMany();
   await prisma.user.deleteMany();

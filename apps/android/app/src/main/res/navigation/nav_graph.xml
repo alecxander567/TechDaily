@@ -39,6 +39,15 @@
         <action
             android:id="@+id/action_homeFragment_to_preferencesFragment"
             app:destination="@id/preferencesFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_challengeListFragment"
+            app:destination="@id/challengeListFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_attemptHistoryFragment"
+            app:destination="@id/attemptHistoryFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_challengeDetailFragment"
+            app:destination="@id/challengeDetailFragment" />
     </fragment>
 
     <fragment
@@ -59,5 +68,27 @@
         android:id="@+id/preferencesFragment"
         android:name="com.techdaily.app.ui.preferences.PreferencesFragment"
         android:label="@string/preferences_title" />
+
+    <fragment
+        android:id="@+id/challengeListFragment"
+        android:name="com.techdaily.app.ui.challenges.ChallengeListFragment"
+        android:label="@string/challenges_title">
+        <action
+            android:id="@+id/action_challengeListFragment_to_challengeDetailFragment"
+            app:destination="@id/challengeDetailFragment" />
+        <action
+            android:id="@+id/action_challengeListFragment_to_attemptHistoryFragment"
+            app:destination="@id/attemptHistoryFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/challengeDetailFragment"
+        android:name="com.techdaily.app.ui.challenges.ChallengeDetailFragment"
+        android:label="@string/challenges_title" />
+
+    <fragment
+        android:id="@+id/attemptHistoryFragment"
+        android:name="com.techdaily.app.ui.challenges.AttemptHistoryFragment"
+        android:label="@string/attempts_title" />
 
 </navigation>

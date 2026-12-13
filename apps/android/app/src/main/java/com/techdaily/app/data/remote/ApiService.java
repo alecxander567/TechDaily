@@ -6,6 +6,8 @@ import retrofit2.http.GET;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
+import retrofit2.http.Path;
+import retrofit2.http.Query;
 
 /** Retrofit contract for the versioned TechDaily REST API. */
 public interface ApiService {
@@ -36,4 +38,36 @@ public interface ApiService {
 
     @GET("programming-languages")
     Call<ApiDtos.LanguagesResponse> getLanguages();
+
+    @GET("daily-content/today")
+    Call<ApiDtos.DailyContentResponse> getTodayContent();
+
+    @GET("challenges")
+    Call<ApiDtos.ChallengeListResponse> getChallenges(@Query("page") int page,
+                                                     @Query("limit") int limit);
+
+    @GET("challenges/{challengeId}")
+    Call<ApiDtos.ChallengeDetailResponse> getChallenge(@Path("challengeId") String challengeId);
+
+    @GET("challenges/{challengeId}/hints")
+    Call<ApiDtos.HintsResponse> getHints(@Path("challengeId") String challengeId);
+
+    @GET("challenges/{challengeId}/solution")
+    Call<ApiDtos.SolutionResponse> getSolution(@Path("challengeId") String challengeId,
+                                              @Query("languageId") String languageId);
+
+    @GET("challenges/{challengeId}/attempt")
+    Call<ApiDtos.AttemptListResponse> getAttempts(@Path("challengeId") String challengeId);
+
+    @PUT("challenges/{challengeId}/attempt")
+    Call<ApiDtos.AttemptResponse> saveAttempt(@Path("challengeId") String challengeId,
+                                             @Body ApiDtos.SaveAttemptRequest request);
+
+    @POST("challenges/{challengeId}/complete")
+    Call<ApiDtos.AttemptResponse> completeChallenge(@Path("challengeId") String challengeId,
+                                                   @Body ApiDtos.CompleteChallengeRequest request);
+
+    @GET("challenges/attempts")
+    Call<ApiDtos.AttemptHistoryResponse> getAttemptHistory(@Query("page") int page,
+                                                          @Query("limit") int limit);
 }

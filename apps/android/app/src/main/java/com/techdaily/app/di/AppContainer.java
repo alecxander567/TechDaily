@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import com.techdaily.app.data.local.TokenStorage;
 import com.techdaily.app.data.remote.ApiClient;
 import com.techdaily.app.data.repository.AuthRepository;
+import com.techdaily.app.data.repository.ChallengeRepository;
 import com.techdaily.app.data.repository.UserRepository;
 
 /**
@@ -21,12 +22,14 @@ public final class AppContainer {
     private final TokenStorage tokenStorage;
     private final AuthRepository authRepository;
     private final UserRepository userRepository;
+    private final ChallengeRepository challengeRepository;
 
     private AppContainer(@NonNull Context applicationContext) {
         ApiClient.init(applicationContext);
         tokenStorage = ApiClient.tokenStorage();
         authRepository = new AuthRepository(ApiClient.api(), tokenStorage);
         userRepository = new UserRepository(ApiClient.api());
+        challengeRepository = new ChallengeRepository(ApiClient.api());
     }
 
     public static synchronized void init(@NonNull Context applicationContext) {
@@ -56,5 +59,10 @@ public final class AppContainer {
     @NonNull
     public UserRepository userRepository() {
         return userRepository;
+    }
+
+    @NonNull
+    public ChallengeRepository challengeRepository() {
+        return challengeRepository;
     }
 }

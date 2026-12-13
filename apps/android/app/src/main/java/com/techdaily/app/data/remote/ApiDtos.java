@@ -97,4 +97,95 @@ public final class ApiDtos {
         public String reminderTime;
         public String timezone;
     }
+
+    public static final class ChallengeLanguageVersion {
+        public Language language;
+        public String starterCode;
+    }
+
+    public static final class Challenge {
+        public String id;
+        public String title;
+        public String description;
+        public String difficulty;
+        public String category;
+        public String publishedAt;
+        public String requirements;
+        public String examples;
+        public Integer hintsCount;
+        public List<ChallengeLanguageVersion> languageVersions;
+    }
+
+    public static final class ChallengeSummary {
+        public String id;
+        public String title;
+        public String difficulty;
+    }
+
+    public static final class Hint {
+        public String id;
+        public String content;
+        public Integer sortOrder;
+    }
+
+    public static final class Attempt {
+        public String id;
+        public String challengeId;
+        public ChallengeSummary challenge;
+        public String languageId;
+        public Language language;
+        public String solutionText;
+        public String status;
+        public String startedAt;
+        public String completedAt;
+        public String updatedAt;
+    }
+
+    public static final class ChallengeListResponse {
+        public List<Challenge> items;
+    }
+
+    public static final class ChallengeDetailResponse {
+        public Challenge challenge;
+    }
+
+    public static final class DailyContent {
+        public String date;
+        public String timezonePolicy;
+        public Challenge challenge;
+    }
+
+    public static final class DailyContentResponse {
+        public DailyContent dailyContent;
+    }
+
+    public static final class HintsResponse {
+        public List<Hint> hints;
+    }
+
+    public static final class SolutionResponse {
+        public String languageId;
+        public String solution;
+    }
+
+    public static final class AttemptResponse {
+        public Attempt attempt;
+    }
+
+    public static final class AttemptListResponse {
+        public List<Attempt> attempts;
+    }
+
+    public static final class AttemptHistoryResponse {
+        public List<Attempt> items;
+    }
+
+    public static final class SaveAttemptRequest {
+        public String languageId;
+        public String solutionText;
+    }
+
+    public static final class CompleteChallengeRequest {
+        public String languageId;
+    }
 }
