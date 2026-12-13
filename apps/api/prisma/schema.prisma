@@ -1,0 +1,17 @@
+// TechDaily database schema.
+//
+// Local development uses MySQL; production uses Neon PostgreSQL.
+// Prisma migration SQL is provider-specific: never apply MySQL migrations to
+// PostgreSQL (or the reverse). Keep a separate migration workflow per provider.
+// See Architecture.md section 8.4 for the compatibility rules.
+//
+// Models are added per feature in later development phases.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}

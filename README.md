@@ -1,0 +1,320 @@
+# TechDaily
+
+**Practice a little. Learn a little. Every day.**
+
+TechDaily is a daily programming-practice and technology-learning native Android application for anyone interested in programming, software engineering, and technology.
+
+It helps users keep their coding skills sharp, understand useful technical concepts, and build a consistent learning habit through short daily activities.
+
+## Product Overview
+
+TechDaily focuses on four daily activities:
+
+- **Daily Coding Challenge** — one approachable programming problem that users solve manually.
+- **Daily Tech Insight** — one concise lesson about software engineering, programming, AI, computer science, or other technology topics.
+- **Daily Knowledge Quiz** — a short quiz based on the daily insight, with explanations after submission.
+- **Learning Progress** — personal activity history, completed challenges, quiz results, bookmarks, and streaks.
+
+TechDaily is not a course platform, coding competition, or certification application. It does not aim to replace independent thinking with AI-generated answers.
+
+## Core Product Principles
+
+- Short, manageable daily activities.
+- Practical programming exercises instead of competitive coding puzzles.
+- Clear explanations and real-world examples.
+- Mixed technology topics to encourage discovery.
+- AI-assisted content with validation and review.
+- Personal progress without leaderboards or competitive pressure.
+
+## Technology Stack
+
+| Area | Technology |
+|---|---|
+| Mobile application | Native Android (Java) |
+| Mobile tooling | Android Studio, Gradle, Android SDK, Android Emulator |
+| Mobile language | Java |
+| UI | XML layouts with ViewBinding, Material Components |
+| Navigation | Jetpack Navigation component |
+| Mobile architecture | MVVM (ViewModel + LiveData) |
+| Networking | Retrofit + OkHttp + Gson |
+| Secure token storage | EncryptedSharedPreferences (Android Keystore-backed) |
+| Backend runtime | Node.js |
+| Backend framework | Express.js |
+| Backend language | TypeScript |
+| ORM | Prisma |
+| Local development database | MySQL |
+| Production database | Neon PostgreSQL |
+| Runtime validation | Zod |
+| AI integration | Gemini initially, behind a provider adapter |
+| API style | REST |
+| Testing | Jest or Vitest + Supertest (backend); JUnit, Mockito, Espresso (Android) |
+| Version control | Git and GitHub |
+
+## Repository Structure
+
+```text
+techdaily/
+├── apps/
+│   ├── android/                # Native Android (Java) application
+│   └── api/                    # Express.js + TypeScript backend
+├── docs/
+│   ├── Architecture.md
+│   ├── AGENTS.md
+│   └── Skills.md
+├── AGENTS.md
+├── README.md
+└── .gitignore
+```
+
+The exact structure may evolve during Phase 1. See `Architecture.md` for the detailed proposed structure and separation-of-concerns rules.
+
+## Development Roadmap
+
+Development is divided into ten phases:
+
+1. **Project Foundation and Architecture** — initialize Android app, backend, local MySQL, Prisma, configuration, and tooling.
+2. **Authentication and User Preferences** — registration, login, profile, and preferences.
+3. **Daily Coding Challenges** — challenge delivery, manual solution editor, saving, hints, and reference solutions.
+4. **Daily Tech Insights** — insight delivery, categories, history, and bookmarks.
+5. **Daily Knowledge Quizzes** — quiz delivery, answer submission, scoring, and explanations.
+6. **Learning Progress and Activity History** — streaks, activity records, and summaries.
+7. **AI Content Generation** — provider integration, structured prompts, validation, and admin review workflow.
+8. **Scheduling, Publishing, and Reminders** — scheduled generation, reliable publishing, and reminders.
+9. **Admin Content Management** — content review, editing, approval, rejection, and regeneration.
+10. **Quality Assurance and Deployment** — regression/security testing, Neon PostgreSQL validation, backend deployment, and Google Play distribution.
+
+Read `Architecture.md` for detailed tasks and exit criteria for every phase. Complete and validate one phase before moving to the next.
+
+## Prerequisites
+
+Install the following before development:
+
+- Node.js LTS.
+- npm (or the package manager selected for the repository).
+- Git.
+- JDK 17 (the JDK bundled with Android Studio is sufficient).
+- Android Studio with the Android SDK, an SDK platform, and an Android Emulator image (or a physical Android device with USB debugging enabled).
+- MySQL Server for local development.
+- A code editor such as Visual Studio Code.
+- A Neon account for production database setup when deployment begins.
+
+Verify the Android Gradle Plugin, Gradle, JDK, `compileSdk`, `targetSdk`, and `minSdk` versions selected during Phase 1 are mutually compatible.
+
+## Local Development Setup
+
+The commands below are the intended workflow. Exact package scripts will be added when the project is initialized in Phase 1.
+
+### 1. Clone the repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd techdaily
+```
+
+### 2. Configure local MySQL
+
+Create a local database, for example:
+
+```sql
+CREATE DATABASE techdaily;
+```
+
+Create a dedicated development database user and grant it access to the TechDaily database. Avoid using the MySQL root account in the application.
+
+### 3. Configure backend environment
+
+Create `apps/api/.env` based on `apps/api/.env.example`.
+
+Example:
+
+```env
+NODE_ENV=development
+PORT=3000
+DATABASE_URL="mysql://USER:PASSWORD@localhost:3306/techdaily"
+
+JWT_ACCESS_SECRET=replace_with_a_long_random_secret
+JWT_REFRESH_SECRET=replace_with_a_different_long_random_secret
+ACCESS_TOKEN_TTL=15m
+REFRESH_TOKEN_TTL=7d
+
+AI_PROVIDER=gemini
+GEMINI_API_KEY=
+CONTENT_TIMEZONE=Asia/Manila
+CONTENT_PUBLISH_TIME=06:00
+```
+
+Do not commit `.env` files. Use strong, unique secrets.
+
+### 4. Configure Prisma
+
+After the backend dependencies and Prisma schema have been initialized:
+
+```bash
+cd apps/api
+npx prisma generate
+```
+
+Apply the local MySQL migration using the migration workflow documented in `Architecture.md` and the project scripts established in Phase 1.
+
+Do not use MySQL-generated migration SQL against PostgreSQL. Production Neon migrations require a PostgreSQL-specific migration workflow.
+
+### 5. Start the backend
+
+Use the development script defined in `apps/api/package.json`, for example:
+
+```bash
+npm run dev
+```
+
+The API should expose a health endpoint, such as:
+
+```text
+GET http://localhost:3000/health
+```
+
+### 6. Configure the Android application
+
+Open `apps/android` in Android Studio and let Gradle sync.
+
+Define the API base URL as a `BuildConfig` field per build type in `apps/android/app/build.gradle`, for example:
+
+```groovy
+android {
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            buildConfigField "String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\""
+        }
+        release {
+            buildConfigField "String", "API_BASE_URL", "\"https://YOUR_PRODUCTION_API_HOST/api/v1/\""
+        }
+    }
+}
+```
+
+Network addressing during development:
+
+- **Android Emulator:** use `10.0.2.2`, which maps to the development computer's `localhost`. Plain `localhost` refers to the emulator itself.
+- **Physical device:** use the development computer's LAN IP address (for example `http://192.168.x.x:3000/api/v1/`) and make sure both devices are on the same network. Alternatively run `adb reverse tcp:3000 tcp:3000` over USB and use `http://localhost:3000/api/v1/`.
+- Cleartext HTTP is blocked by default on modern Android. Allow it for the **debug** build only through a debug-scoped `network_security_config.xml`. Release builds must use HTTPS.
+
+### 7. Run the Android app
+
+Select an emulator or connected device in Android Studio and press **Run**, or from `apps/android`:
+
+```bash
+./gradlew installDebug
+```
+
+Confirm the app can reach the backend health endpoint before building features.
+
+## Database Environments
+
+| Environment | Database |
+|---|---|
+| Local development | MySQL |
+| Automated local/integration tests | MySQL test database, with PostgreSQL compatibility checks |
+| Staging | Neon PostgreSQL or an equivalent PostgreSQL test environment |
+| Production | Neon PostgreSQL |
+
+Prisma migrations are database-provider-specific. Maintain separate provider migration histories/configurations or a deliberate schema deployment workflow. Test migrations against a staging Neon database before production.
+
+Never commit database connection strings or production credentials.
+
+## Environment Variables
+
+### Backend
+
+| Variable | Purpose |
+|---|---|
+| `NODE_ENV` | Runtime environment |
+| `PORT` | API port |
+| `DATABASE_URL` | Current environment's database connection |
+| `JWT_ACCESS_SECRET` | Access-token signing secret |
+| `JWT_REFRESH_SECRET` | Refresh-token signing secret |
+| `ACCESS_TOKEN_TTL` | Access-token lifetime |
+| `REFRESH_TOKEN_TTL` | Refresh-token lifetime |
+| `AI_PROVIDER` | Selected AI adapter |
+| `GEMINI_API_KEY` | Server-side Gemini key |
+| `CONTENT_TIMEZONE` | Daily publishing timezone |
+| `CONTENT_PUBLISH_TIME` | Daily publishing time |
+
+### Android
+
+| Setting | Purpose |
+|---|---|
+| `API_BASE_URL` (`BuildConfig` field) | Backend API base URL per build type |
+
+Only non-secret client configuration belongs in `BuildConfig` fields. Never put database credentials, JWT secrets, or AI provider keys in the Android app. Anything compiled into an APK can be extracted. Keep signing keystores and passwords out of source control (use `local.properties`, `~/.gradle/gradle.properties`, or CI secrets).
+
+## Development Guidelines
+
+Before implementing a feature:
+
+1. Read `Architecture.md`.
+2. Read `AGENTS.md`.
+3. Read `Skills.md`.
+4. Confirm the current development phase.
+5. Inspect existing code and avoid overwriting unrelated work.
+6. Implement one bounded feature at a time.
+7. Add tests and update documentation.
+8. Report the checks actually performed.
+
+### Important rules
+
+- Use TypeScript strict mode in the backend.
+- Use Java with null-safety annotations (`@NonNull` / `@Nullable`) in the Android app.
+- Keep UI (Activities/Fragments) separate from business logic (ViewModels/repositories).
+- Keep Express controllers thin.
+- Put business rules in services.
+- Put Prisma queries in repositories.
+- Validate request and AI-generated data at runtime.
+- Enforce user ownership and admin authorization on the backend.
+- Do not execute user-submitted code in the API process.
+- Do not publish incomplete or unreviewed AI-generated content.
+- Keep MySQL and PostgreSQL compatibility in mind.
+
+## Product Scope: First Release
+
+Included:
+- Authentication and user preferences.
+- Daily manual coding challenge.
+- Saved coding attempts.
+- Hints and reference solutions.
+- Daily technology insight.
+- Related daily quiz.
+- Quiz feedback and explanations.
+- Bookmarks and learning history.
+- Progress and streak tracking.
+- AI-assisted content generation and publishing workflow.
+
+Not included initially:
+- iOS or other cross-platform clients (the app is Android-only; the REST API stays platform-neutral so a client for another platform can be added later).
+- Code compilation/execution.
+- Certificates.
+- Long-form courses.
+- Leaderboards.
+- Coding competitions.
+- Social networking.
+- Paid learning marketplace.
+
+## Documentation
+
+| Document | Description |
+|---|---|
+| `Architecture.md` | System architecture, database design, API plan, security, and development phases |
+| `AGENTS.md` | Rules for AI coding agents and contributors |
+| `Skills.md` | Project-specific technical knowledge and implementation guidelines |
+| `README.md` | Product overview and setup instructions |
+
+## Current Project Status
+
+**Status:** Planning / pre-implementation.
+
+**Next milestone:** Phase 1 — Project Foundation and Architecture.
+
+No feature should be considered implemented until it exists in the repository and has passed its relevant validation and tests.
+
+## License
+
+License to be decided before public distribution.

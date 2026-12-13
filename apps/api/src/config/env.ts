@@ -1,0 +1,36 @@
+import "dotenv/config";
+import { z } from "zod";
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().positive().max(65535).default(3000),
+
+  // Required once Prisma-backed features are implemented. Optional during the
+  // foundation phase so the API can start without a configured database.
+  DATABASE_URL: z.string().min(1).optional(),
+
+  JWT_ACCESS_SECRET: z.string().min(1).optional(),
+  JWT_REFRESH_SECRET: z.string().min(1).optional(),
+  ACCESS_TOKEN_TTL: z.string().default("15m"),
+  REFRESH_TOKEN_TTL: z.string().default("7d"),
+
+  AI_PROVIDER: z.enum(["gemini"]).default("gemini"),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  CONTENT_TIMEZONE: z.string().default("Asia/Manila"),
+  CONTENT_PUBLISH_TIME: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, "Expected HH:MM")
+    .default("06:00"),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error("Invalid environment configuration:");
+  for (const issue of parsed.error.issues) {
+    console.error(`- ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+export const env = parsed.data;

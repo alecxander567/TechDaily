@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Backend build output
+apps/api/dist/
+apps/api/coverage/
+
+# Android / Gradle
+.gradle/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+*.apk
+*.aab
+*.iml
+.idea/
+captures/
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+.DS_Store

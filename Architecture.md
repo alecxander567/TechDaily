@@ -1,0 +1,731 @@
+# TechDaily — Software Architecture
+
+> **Product:** TechDaily  
+> **Tagline:** Practice a little. Learn a little. Every day.  
+> **Document status:** Initial architecture baseline  
+> **Last updated:** 2026-12-13
+
+## 1. Product Overview
+
+TechDaily is a daily programming-practice and technology-knowledge native Android application for anyone interested in programming, software engineering, and technology.
+
+It is **not** a course platform, coding competition, or certification application. Its purpose is to help users maintain practical coding ability, understand useful technical concepts, and build a consistent learning habit through short daily activities.
+
+### Product pillars
+
+1. **Practice:** one approachable coding problem each day, solved manually by the user.
+2. **Understand:** one concise technology or software-engineering insight each day.
+3. **Review:** a short quiz associated with the daily insight.
+4. **Reflect:** progress, activity history, bookmarks, and streaks.
+
+### Product principles
+
+- Keep daily activities short and approachable.
+- Encourage independent reasoning rather than dependence on AI-generated answers.
+- Explain concepts with practical examples and real-world context.
+- Mix topics across technology categories.
+- Avoid certificates, leaderboards, lengthy courses, and competitive rankings.
+- Make content reliable, reviewed, and available even if an AI provider is unavailable.
+- Preserve users' learning history.
+
+## 2. Confirmed Product Decisions
+
+| Area | Decision |
+|---|---|
+| Product name | TechDaily |
+| Audience | Everyone interested in programming and technology |
+| Knowledge topics | Mixed topics across technology categories |
+| Coding practice | Manual solution writing; no code execution in the initial release |
+| Content cadence | One daily set of content |
+| Mobile client | Native Android application |
+| Mobile language | Java |
+| Target platform | Android only (iOS is out of scope; the REST API stays platform-neutral) |
+| Backend | Node.js + Express.js |
+| Backend language | TypeScript |
+| Development database | Local MySQL |
+| Production database | Neon PostgreSQL |
+| ORM | Prisma |
+| API style | REST |
+| AI content provider | Provider integration behind a service interface; Gemini can be the initial provider |
+| Hosting direction | Node-compatible backend host; Neon for production PostgreSQL |
+
+**Database compatibility rule:** The application must work with both local MySQL and production PostgreSQL. Use Prisma features and data types supported by both providers. Do not introduce provider-specific SQL, unsupported native types, or database-specific behavior into shared application logic without an explicit adapter/migration plan. Prisma migrations are provider-specific; maintain and test separate migration histories or a deliberate schema deployment strategy for each database provider. Never point a MySQL migration history at PostgreSQL or vice versa.
+
+## 3. Scope
+
+### 3.1 Initial release (MVP)
+
+- Account registration, login, logout, and authenticated sessions.
+- User profile and preferences.
+- Daily coding challenge delivery.
+- Manual code/solution editor with save and update.
+- Optional hints and reference solution reveal.
+- Daily technology insight.
+- Daily insight quiz with 3–5 multiple-choice questions.
+- Immediate answer feedback and explanations.
+- Challenge and insight history.
+- Bookmarks.
+- Daily activity and streak tracking.
+- AI-assisted content generation, validation, and scheduled publishing.
+- Basic admin content review and publishing workflow.
+- Daily reminder settings; push notifications (Firebase Cloud Messaging) can be deferred if notification setup complicates the MVP. Local reminders via WorkManager are the simpler first option.
+
+### 3.2 Explicitly out of scope for the first release
+
+- In-app code compilation or execution.
+- LeetCode-style competitions or timed contests.
+- Certificates, course enrollment, and course completion.
+- Public leaderboards or competitive ranking.
+- iOS, web, or other non-Android clients.
+- Social networking, chat, and user-generated public feeds.
+- Paid courses or a marketplace.
+- Complex gamification.
+- AI writing a user's solution automatically as the default workflow.
+
+### 3.3 Possible later enhancements
+
+- Optional AI code review that explains quality and edge cases without replacing the user's work.
+- Spaced repetition for previously learned concepts.
+- Weekly practical challenge.
+- More question formats beyond multiple choice.
+- Admin analytics and content-quality dashboards.
+- Additional AI providers.
+- In-app code execution only if a secure isolated execution service is designed and justified.
+
+## 4. User Roles
+
+### 4.1 User
+
+A normal TechDaily user can:
+- Manage their account and preferences.
+- View today's published content.
+- Write, save, and update coding attempts.
+- Request hints and reveal reference solutions.
+- Read and bookmark insights.
+- Take quizzes and review results.
+- View personal activity and learning history.
+
+### 4.2 Administrator / Content Reviewer
+
+An administrator can:
+- View generated and scheduled content.
+- Review, edit, approve, reject, or regenerate content.
+- Publish or unpublish content.
+- View content-generation and validation status.
+- Manage categories and supported programming languages.
+
+Admin functionality should be protected by server-side role checks. Hiding admin controls in the Android client is not authorization.
+
+## 5. High-Level Architecture
+
+```mermaid
+flowchart TB
+    U[User] --> APP[Native Android Client - Java]
+    APP -->|HTTPS REST + JSON| API[Express.js API - TypeScript]
+
+    API --> AUTH[Authentication / Authorization]
+    API --> SERVICES[Application Services]
+    SERVICES --> REPOS[Repository Layer]
+    REPOS --> PRISMA[Prisma ORM]
+    PRISMA --> DB[(MySQL local / Neon PostgreSQL production)]
+
+    SERVICES --> CONTENT[Daily Content Service]
+    SERVICES --> PROGRESS[Progress & Activity Service]
+    SERVICES --> QUIZ[Quiz Service]
+    SERVICES --> BOOKMARK[Bookmark Service]
+
+    WORKER[Scheduled Content Worker] --> AI[AI Provider Adapter]
+    AI --> VALIDATE[Content Validation]
+    VALIDATE --> REVIEW[Admin Review / Approval]
+    REVIEW --> DB
+
+    WORKER --> DB
+    API --> DB
+```
+
+### Architecture rules
+
+- The Android application communicates with the backend through REST endpoints.
+- The Android client never connects directly to MySQL or Neon.
+- Database access is performed through Prisma repositories.
+- Controllers handle HTTP concerns only; business rules belong in services.
+- AI-provider calls belong in an AI integration layer, not controllers.
+- Scheduled generation and publishing run in a worker/scheduled process, not as a side effect of a user opening the app.
+- User-specific data must always be scoped to the authenticated user.
+- Validate all client input on the server.
+- Store secrets only in environment variables or the deployment platform's secret manager.
+
+## 6. Technology Stack
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Mobile | Native Android (Java) | Android UI and app logic |
+| Mobile tooling | Android Studio, Gradle, Android SDK, Android Emulator | Build, run, and debug |
+| Mobile language | Java | Application language |
+| UI toolkit | XML layouts, ViewBinding, Material Components | Screens and widgets |
+| Navigation | Jetpack Navigation component | Fragment navigation |
+| Mobile architecture | MVVM (ViewModel + LiveData) | Separation of UI and logic |
+| Networking | Retrofit + OkHttp + Gson | REST client and JSON mapping |
+| Secure storage | EncryptedSharedPreferences (Android Keystore) | Token persistence |
+| Reminders | WorkManager (local) / Firebase Cloud Messaging (push, optional) | Daily reminders |
+| Server | Node.js | JavaScript runtime |
+| Backend framework | Express.js | REST API |
+| Backend language | TypeScript | Type-safe backend |
+| ORM | Prisma | Database access and schema management |
+| Local database | MySQL | Local development |
+| Production database | Neon PostgreSQL | Hosted production database |
+| Validation | Zod | Request and AI-output validation |
+| Authentication | JWT access tokens + secure password hashing | Authentication |
+| Password hashing | Argon2id or bcrypt | Password storage |
+| API documentation | OpenAPI / Swagger | API contract |
+| Testing | Jest or Vitest + Supertest | Unit and API tests |
+| Mobile testing | JUnit, Mockito, MockWebServer, Espresso | Unit, API-client, and UI tests |
+| AI | Gemini initially, behind an adapter | Draft daily content |
+| Scheduling | Dedicated scheduled worker / platform cron | Generation and publishing |
+| Version control | Git + GitHub | Source control |
+
+### Android platform considerations
+
+- Choose `minSdk`, `targetSdk`, and `compileSdk` in Phase 1. Check current Google Play target-API requirements before release, and make sure the chosen Android Gradle Plugin, Gradle, and JDK versions are compatible.
+- Java is the project language. Jetpack libraries used must support Java (avoid APIs that are Kotlin-only, such as coroutine-based or Jetpack Compose APIs). Use Java-friendly alternatives (LiveData, executors, Retrofit callbacks).
+- Android 13+ requires the runtime `POST_NOTIFICATIONS` permission for notifications; Android also restricts exact alarms and background work. Prefer WorkManager for daily reminders.
+- Cleartext HTTP is blocked by default. Allow it only in the debug build (via a debug network security config) for talking to the local API; release builds use HTTPS only.
+- Android is the only supported client. Because the backend is a platform-neutral REST API, a client for another platform could be added later without changing the backend contract.
+
+## 7. Application Structure
+
+Use a feature-oriented structure while keeping presentation, application logic, domain rules, and infrastructure separate.
+
+### 7.1 Suggested repository layout
+
+```text
+techdaily/
+├── apps/
+│   ├── android/
+│   │   ├── app/
+│   │   │   ├── src/
+│   │   │   │   ├── main/
+│   │   │   │   │   ├── java/com/techdaily/app/
+│   │   │   │   │   │   ├── ui/                   # Activities, Fragments, adapters
+│   │   │   │   │   │   │   ├── auth/
+│   │   │   │   │   │   │   ├── home/
+│   │   │   │   │   │   │   ├── challenges/
+│   │   │   │   │   │   │   ├── insights/
+│   │   │   │   │   │   │   ├── quizzes/
+│   │   │   │   │   │   │   ├── progress/
+│   │   │   │   │   │   │   ├── bookmarks/
+│   │   │   │   │   │   │   └── profile/
+│   │   │   │   │   │   ├── viewmodel/            # ViewModels exposing LiveData state
+│   │   │   │   │   │   ├── data/
+│   │   │   │   │   │   │   ├── remote/           # Retrofit interfaces, DTOs, OkHttp setup
+│   │   │   │   │   │   │   ├── local/            # Secure token storage, optional cache
+│   │   │   │   │   │   │   └── repository/       # Repositories coordinating data sources
+│   │   │   │   │   │   ├── model/                # Domain / UI models
+│   │   │   │   │   │   ├── di/                   # Dependency wiring
+│   │   │   │   │   │   └── util/                 # Small pure utilities
+│   │   │   │   │   ├── res/                      # layouts, navigation graph, strings, themes
+│   │   │   │   │   └── AndroidManifest.xml
+│   │   │   │   ├── test/                         # JVM unit tests (JUnit, Mockito)
+│   │   │   │   └── androidTest/                  # Instrumented / Espresso tests
+│   │   │   └── build.gradle
+│   │   ├── build.gradle
+│   │   ├── settings.gradle
+│   │   └── gradle.properties
+│   │
+│   └── api/
+│       ├── src/
+│       │   ├── config/                   # Environment and app configuration
+│       │   ├── routes/                   # Route registration
+│       │   ├── modules/
+│       │   │   ├── auth/
+│       │   │   │   ├── auth.routes.ts
+│       │   │   │   ├── auth.controller.ts
+│       │   │   │   ├── auth.service.ts
+│       │   │   │   ├── auth.repository.ts
+│       │   │   │   ├── auth.schema.ts
+│       │   │   │   └── auth.types.ts
+│       │   │   ├── users/
+│       │   │   ├── preferences/
+│       │   │   ├── challenges/
+│       │   │   ├── insights/
+│       │   │   ├── quizzes/
+│       │   │   ├── progress/
+│       │   │   ├── bookmarks/
+│       │   │   └── admin/
+│       │   ├── integrations/
+│       │   │   └── ai/
+│       │   │       ├── ai-provider.interface.ts
+│       │   │       ├── gemini.provider.ts
+│       │   │       └── ai-content.service.ts
+│       │   ├── jobs/                     # Scheduled worker entry points
+│       │   ├── middleware/               # Auth, validation, error handling
+│       │   ├── database/
+│       │   │   └── prisma.ts
+│       │   ├── shared/
+│       │   │   ├── errors/
+│       │   │   ├── types/
+│       │   │   └── utils/
+│       │   ├── app.ts
+│       │   └── server.ts
+│       ├── prisma/
+│       │   └── schema.prisma
+│       ├── tests/
+│       └── package.json
+│
+├── docs/
+│   ├── Architecture.md
+│   ├── AGENTS.md
+│   └── Skills.md
+├── AGENTS.md
+├── README.md
+└── .gitignore
+```
+
+Do not create empty layers or folders just to follow the diagram. Introduce them when a feature needs them. Keep each feature's files cohesive.
+
+### 7.2 Separation of concerns
+
+**Android**
+- `ui/`: Activities, Fragments, adapters, and feature screens. They render state and forward user events only.
+- `viewmodel/`: presentation logic; exposes UI state via LiveData; holds no `Context`/`View` references.
+- `data/remote/`: Retrofit service interfaces, DTOs, and OkHttp configuration (auth interceptor, timeouts).
+- `data/local/`: secure token storage and any local cache.
+- `data/repository/`: single source of truth per feature; maps DTOs to models and coordinates remote and local data.
+- `model/`: domain and UI models.
+- `util/`: pure helper classes.
+
+**Backend**
+- `routes`: maps HTTP paths to controllers.
+- `controllers`: parses request context, calls services, returns HTTP responses.
+- `services`: business rules and use-case orchestration.
+- `repositories`: database queries through Prisma.
+- `schemas`: request and response validation.
+- `types`: feature-specific TypeScript types.
+- `integrations`: external provider adapters such as AI.
+- `jobs`: scheduled/background tasks.
+- `middleware`: cross-cutting HTTP concerns.
+
+Rules:
+- Activities, Fragments, and adapters must not contain API calls or business logic.
+- Controllers must not contain database queries or substantial business rules.
+- Services must not depend on Express request/response objects.
+- Repositories must not decide product behavior.
+- Interfaces belong in an interfaces/contracts file or folder; do not create an `interfaces` folder for ordinary implementation code.
+- Avoid giant files, circular imports, duplicate helpers, and unnecessary abstractions.
+
+## 8. Database Design
+
+The following is the logical data model. Exact Prisma fields, indexes, constraints, and relation actions must be finalized during Phase 1 and verified against both database providers.
+
+### 8.1 Core entities
+
+| Table | Important fields | Purpose |
+|---|---|---|
+| users | id, email, password_hash, display_name, role, created_at, updated_at | Accounts |
+| user_preferences | id, user_id, experience_level, preferred_language_id, challenge_difficulty, reminder_enabled, reminder_time, timezone | User preferences |
+| programming_languages | id, name, slug, is_active | Supported languages |
+| tech_categories | id, name, slug, description | Insight categories |
+| daily_contents | id, content_date, timezone_policy, challenge_id, insight_id, status, published_at | Groups the daily set |
+| coding_challenges | id, title, description, difficulty, category, requirements, examples, hints, reference_solution, status | Language-neutral challenge definition |
+| challenge_language_versions | id, challenge_id, language_id, starter_code, reference_solution | Language-specific code examples |
+| user_challenge_attempts | id, user_id, challenge_id, language_id, solution_text, status, started_at, completed_at, updated_at | User's manual solution |
+| tech_insights | id, title, category_id, introduction, body, practical_example, real_world_application, key_takeaway, estimated_read_minutes, status | Daily lesson |
+| quiz_questions | id, insight_id, question_text, explanation, sort_order | Quiz questions |
+| quiz_options | id, question_id, option_text, is_correct, sort_order | Answer choices |
+| quiz_attempts | id, user_id, insight_id, score, total_questions, started_at, submitted_at | Quiz session |
+| quiz_responses | id, quiz_attempt_id, question_id, selected_option_id, is_correct | Submitted answers |
+| bookmarks | id, user_id, target_type, target_id, created_at | Saved content |
+| daily_activities | id, user_id, activity_date, activity_type, reference_id, completed_at | Daily activity history |
+| content_generation_runs | id, content_date, content_type, provider, status, prompt_version, error_message, created_at, completed_at | Generation audit trail |
+
+### 8.2 Relationship overview
+
+```mermaid
+erDiagram
+    USERS ||--|| USER_PREFERENCES : has
+    USERS ||--o{ USER_CHALLENGE_ATTEMPTS : writes
+    USERS ||--o{ QUIZ_ATTEMPTS : takes
+    USERS ||--o{ BOOKMARKS : saves
+    USERS ||--o{ DAILY_ACTIVITIES : records
+
+    PROGRAMMING_LANGUAGES ||--o{ USER_PREFERENCES : selected
+    PROGRAMMING_LANGUAGES ||--o{ CHALLENGE_LANGUAGE_VERSIONS : supports
+
+    DAILY_CONTENTS ||--o| CODING_CHALLENGES : includes
+    DAILY_CONTENTS ||--o| TECH_INSIGHTS : includes
+
+    CODING_CHALLENGES ||--o{ CHALLENGE_LANGUAGE_VERSIONS : has
+    CODING_CHALLENGES ||--o{ USER_CHALLENGE_ATTEMPTS : receives
+
+    TECH_CATEGORIES ||--o{ TECH_INSIGHTS : classifies
+    TECH_INSIGHTS ||--o{ QUIZ_QUESTIONS : contains
+    TECH_INSIGHTS ||--o{ QUIZ_ATTEMPTS : reviewed_in
+
+    QUIZ_QUESTIONS ||--o{ QUIZ_OPTIONS : offers
+    QUIZ_ATTEMPTS ||--o{ QUIZ_RESPONSES : contains
+    QUIZ_QUESTIONS ||--o{ QUIZ_RESPONSES : answered_by
+```
+
+### 8.3 Data modeling decisions
+
+- Use UUIDs or another consistent opaque identifier strategy across both databases.
+- Store timestamps in UTC; store the user's IANA timezone separately.
+- Define the daily content date using an explicit publishing timezone policy. Do not assume every user shares the same calendar date.
+- Keep challenge definitions separate from user attempts.
+- Keep insight content separate from quiz questions and quiz attempts.
+- A user may have multiple attempts; define whether the MVP permits one active saved solution per challenge and language or multiple submissions.
+- A quiz attempt should preserve the selected answers and score at submission time.
+- Do not expose `is_correct` for every option in the quiz-delivery API before submission. Validate answers on the server.
+- For `bookmarks`, either use a polymorphic target with application-level validation or separate bookmark tables. Prefer referential integrity if the schema can support it cleanly.
+- Add unique constraints for user email, user preference ownership, daily content date, and one response per question per quiz attempt.
+- Add indexes for common queries: content date/status, user ID/date, challenge ID, insight ID, and quiz attempt ID.
+- Store only necessary user data. Never store plaintext passwords or API keys.
+
+### 8.4 MySQL and PostgreSQL compatibility
+
+- Use Prisma's supported cross-provider scalar types and avoid raw database-specific SQL where possible.
+- Test schema behavior on local MySQL and production-like PostgreSQL.
+- Keep separate migration directories or a clearly documented provider-specific migration process. Prisma migration SQL generated for MySQL is not interchangeable with PostgreSQL.
+- Use environment-specific `DATABASE_URL` values; never commit credentials.
+- Before production deployment, apply migrations against a staging Neon database and verify data types, unique constraints, indexes, and transaction behavior.
+- Do not switch the Prisma datasource provider without planning a migration strategy and validating data transfer.
+
+## 9. API Design
+
+Use versioned REST endpoints under `/api/v1`.
+
+### 9.1 Authentication
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/v1/auth/register` | Create account |
+| POST | `/api/v1/auth/login` | Authenticate |
+| POST | `/api/v1/auth/refresh` | Refresh session, if refresh tokens are implemented |
+| POST | `/api/v1/auth/logout` | Revoke/clear session |
+| GET | `/api/v1/auth/me` | Get current user |
+
+### 9.2 Preferences and profile
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/users/me` | Get profile |
+| PATCH | `/api/v1/users/me` | Update profile |
+| GET | `/api/v1/users/me/preferences` | Get preferences |
+| PUT | `/api/v1/users/me/preferences` | Update preferences |
+| GET | `/api/v1/programming-languages` | List supported languages |
+
+### 9.3 Daily content and challenges
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/daily-content/today` | Get today's published content |
+| GET | `/api/v1/challenges` | Browse previous challenges |
+| GET | `/api/v1/challenges/:challengeId` | Get challenge details |
+| GET | `/api/v1/challenges/:challengeId/solution` | Reveal reference solution, with explicit user action |
+| GET | `/api/v1/challenges/:challengeId/hints` | Retrieve hints |
+| PUT | `/api/v1/challenges/:challengeId/attempt` | Save/update a manual attempt |
+| POST | `/api/v1/challenges/:challengeId/complete` | Mark attempt completed |
+
+### 9.4 Insights and bookmarks
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/insights` | Browse insights |
+| GET | `/api/v1/insights/:insightId` | Get insight details |
+| GET | `/api/v1/insights/:insightId/quiz` | Get quiz questions without answer keys |
+| GET | `/api/v1/bookmarks` | List current user's bookmarks |
+| POST | `/api/v1/bookmarks` | Add bookmark |
+| DELETE | `/api/v1/bookmarks/:bookmarkId` | Remove bookmark |
+
+### 9.5 Quiz and progress
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/v1/insights/:insightId/quiz-attempts` | Start/submit quiz attempt according to chosen flow |
+| POST | `/api/v1/quiz-attempts/:attemptId/submit` | Submit quiz responses |
+| GET | `/api/v1/quiz-attempts/:attemptId` | Get result and explanations |
+| GET | `/api/v1/progress/overview` | Get progress summary |
+| GET | `/api/v1/progress/history` | Get activity history |
+| GET | `/api/v1/progress/streak` | Get streak information |
+
+### 9.6 Admin
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/admin/content` | List content and statuses |
+| POST | `/api/v1/admin/content/:contentId/approve` | Approve content |
+| POST | `/api/v1/admin/content/:contentId/reject` | Reject content |
+| PATCH | `/api/v1/admin/content/:contentId` | Edit content |
+| POST | `/api/v1/admin/content/:contentId/publish` | Publish content |
+| POST | `/api/v1/admin/content/:contentId/regenerate` | Request regeneration |
+
+All admin endpoints require server-side admin authorization.
+
+## 10. Daily Content Lifecycle
+
+Content should be generated ahead of its publication date.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Validating
+    Validating --> NeedsReview
+    Validating --> Failed
+    NeedsReview --> Approved
+    NeedsReview --> Rejected
+    Rejected --> Draft
+    Approved --> Scheduled
+    Scheduled --> Published
+    Published --> Archived
+    Failed --> Draft
+```
+
+### Recommended workflow
+
+1. A scheduled worker identifies a future date without a complete content set.
+2. The content service selects a topic/category and challenge specification.
+3. The AI adapter generates structured draft content.
+4. Zod validates the generated structure.
+5. Additional checks verify required fields, quiz count, answer-key consistency, language versions, and duplicate candidates.
+6. Content enters `NeedsReview`.
+7. An administrator approves or edits it.
+8. Approved content is scheduled and published at the configured publishing time.
+9. The Android app retrieves published content from the API.
+10. Published content remains immutable for users' historical records, except controlled corrections.
+
+### Reliability rules
+
+- Use idempotency so retries do not create duplicate daily content.
+- Keep generation runs and failures in an audit table.
+- Retry transient provider errors with bounded backoff.
+- Do not publish incomplete or invalid content.
+- Prepare fallback content in advance so a provider outage does not leave a day empty.
+- Do not generate content separately for every user.
+- Track prompt/template versions for reproducibility.
+- Review technical accuracy before publication.
+
+## 11. Security and Privacy
+
+- Hash passwords using Argon2id or bcrypt with appropriate parameters.
+- Use short-lived access tokens and a considered refresh-token strategy.
+- Store tokens securely on device using EncryptedSharedPreferences (Android Keystore-backed).
+- Use HTTPS only in release builds; allow cleartext only in the debug build. Enable R8 shrinking for release and keep signing keys out of source control.
+- Validate all request bodies, params, and query strings.
+- Apply rate limits to authentication and AI-triggering admin endpoints.
+- Use Helmet and restrictive CORS configuration.
+- Avoid logging passwords, access tokens, refresh tokens, or AI secrets.
+- Enforce ownership checks for attempts, quiz results, bookmarks, and preferences.
+- Enforce admin role checks on the backend.
+- Keep AI provider keys on the server only.
+- Use HTTPS in production.
+- Do not execute submitted code in the API process.
+- Provide account deletion/data-retention behavior before public launch.
+
+## 12. Testing Strategy
+
+### Backend
+- Unit tests for services and domain rules.
+- Repository/integration tests against local MySQL.
+- API tests using Supertest.
+- Validation tests for malformed input and invalid AI output.
+- Authorization tests for user ownership and admin access.
+- Database compatibility tests against PostgreSQL before production.
+
+### Android
+- JUnit and Mockito unit tests for ViewModels and repositories.
+- API-client tests with MockWebServer.
+- Espresso tests for key screens and for loading, empty, error, and success states.
+- Manual testing on the Android Emulator (minimum and latest supported API levels) and on a physical Android device.
+- Verify navigation, session persistence, rotation/process-death restoration, and offline/error behavior.
+- Run Android Lint.
+
+### Critical acceptance tests
+- A user cannot access another user's saved solution or quiz attempt.
+- Quiz answer keys are not returned before submission.
+- Daily content is not duplicated when the worker retries.
+- A failed AI generation does not remove already published content.
+- User timezone does not cause duplicate daily activity records.
+- MySQL and PostgreSQL behave consistently for supported features.
+
+## 13. Development Phases
+
+Each phase should be implemented, tested, documented, and reviewed before starting the next phase. Do not build every feature at once.
+
+### Phase 1 — Project Foundation and Architecture
+- Create repository and workspace structure.
+- Initialize the native Android (Java) project in Android Studio with Gradle, ViewBinding, Navigation, Retrofit, and the chosen `minSdk`/`targetSdk`.
+- Initialize Express TypeScript API.
+- Configure local MySQL and Prisma.
+- Establish provider-specific migration workflow for MySQL and PostgreSQL.
+- Configure environment validation, linting, formatting, and tests.
+- Set up API health check and Android-to-backend connectivity (emulator `10.0.2.2` and physical-device setup).
+- Document architecture and coding conventions.
+
+**Exit criteria:** Android app builds and runs on an emulator or device; API starts; local MySQL connects; Prisma schema/migration workflow is tested; health endpoint works.
+
+### Phase 2 — Authentication and User Preferences
+- Registration, login, logout, and current-user endpoint.
+- Password hashing and token handling.
+- Secure token persistence in the Android app (EncryptedSharedPreferences).
+- Profile and preference screens.
+- Preferred language, difficulty, experience level, timezone, reminder settings.
+- Route protection and ownership tests.
+
+**Exit criteria:** A user can create an account, sign in, persist a session securely, update preferences, and sign out.
+
+### Phase 3 — Daily Coding Challenges
+- Challenge and language data models.
+- Challenge list and detail APIs.
+- Daily challenge retrieval.
+- Challenge details, examples, requirements, and difficulty.
+- Manual solution editor.
+- Save/update attempt.
+- Hints and reference-solution reveal.
+- Mark as completed and view history.
+
+**Exit criteria:** A user can retrieve a challenge, write and save a solution, revisit it, and reveal help intentionally. No code execution is included.
+
+### Phase 4 — Daily Tech Insights
+- Category and insight data models.
+- Daily insight retrieval.
+- Insight detail UI and API.
+- Category browsing and previous insights.
+- Bookmark/unbookmark functionality.
+
+**Exit criteria:** A user can read today's insight, browse older insights, and manage bookmarks.
+
+### Phase 5 — Daily Knowledge Quizzes
+- Question and option models.
+- Quiz delivery without answer keys.
+- Quiz attempt lifecycle.
+- Server-side answer evaluation.
+- Score and explanation response.
+- Quiz history and retry policy.
+
+**Exit criteria:** A user can answer a quiz, submit it, and see accurate explanations without receiving correct answers prematurely.
+
+### Phase 6 — Learning Progress and Activity History
+- Daily activity records.
+- Challenge and quiz activity integration.
+- Streak calculation with timezone rules.
+- Progress overview and history screens.
+- Weekly/monthly summaries.
+
+**Exit criteria:** Progress figures are derived from persisted activity and remain correct across date boundaries and repeated requests.
+
+### Phase 7 — AI Content Generation
+- AI provider interface and initial Gemini adapter.
+- Structured prompts for challenges, insights, and quizzes.
+- Zod schemas for AI responses.
+- Content validation and duplicate checks.
+- Generation run records and bounded retries.
+- Admin review/edit/approve/reject flow.
+- Seed a reviewed content library for fallback.
+
+**Exit criteria:** Admins can generate, validate, review, edit, approve, and reject content. Invalid content cannot be published.
+
+### Phase 8 — Scheduling, Publishing, and Reminders
+- Scheduled content-generation worker.
+- Idempotent daily content creation.
+- Publishing workflow and timezone policy.
+- Fallback content handling.
+- Daily reminder preferences and delivery implementation.
+- Monitoring and error logging.
+
+**Exit criteria:** Content is prepared and published reliably without a user opening the app or triggering AI generation.
+
+### Phase 9 — Admin Content Management
+- Admin dashboard and protected access.
+- Content search/filter by date, type, and status.
+- Content editing and regeneration.
+- Publishing controls.
+- Generation run/error visibility.
+- Audit trail for admin actions.
+
+**Exit criteria:** An authorized administrator can manage the content lifecycle without direct database edits.
+
+### Phase 10 — Quality Assurance and Deployment
+- Full regression testing.
+- Security and authorization review.
+- Performance and error-state review.
+- PostgreSQL staging database on Neon.
+- Validate PostgreSQL schema and data behavior.
+- Production environment configuration and migrations.
+- Deploy API and scheduled worker.
+- Configure the signed release build (Android App Bundle), R8 shrinking, and Google Play distribution (internal/closed testing track first).
+- Add monitoring, backups, and operational documentation.
+
+**Exit criteria:** The production app uses Neon PostgreSQL, the backend is deployed securely, scheduled jobs work, and core user journeys pass acceptance tests.
+
+## 14. Environment Configuration
+
+Example backend `.env.example`:
+
+```env
+NODE_ENV=development
+PORT=3000
+API_BASE_URL=http://localhost:3000
+DATABASE_URL="mysql://USER:PASSWORD@localhost:3306/techdaily"
+
+JWT_ACCESS_SECRET=replace_with_a_long_random_secret
+JWT_REFRESH_SECRET=replace_with_a_different_long_random_secret
+ACCESS_TOKEN_TTL=15m
+REFRESH_TOKEN_TTL=7d
+
+AI_PROVIDER=gemini
+GEMINI_API_KEY=
+CONTENT_TIMEZONE=Asia/Manila
+CONTENT_PUBLISH_TIME=06:00
+```
+
+For production, `DATABASE_URL` must be the Neon PostgreSQL connection string supplied by Neon. Configure secrets through the hosting platform, not in source control.
+
+Android client configuration (in `apps/android/app/build.gradle`, as `BuildConfig` fields):
+
+```groovy
+android {
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            buildConfigField "String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\""
+        }
+        release {
+            buildConfigField "String", "API_BASE_URL", "\"https://YOUR_PRODUCTION_API_HOST/api/v1/\""
+        }
+    }
+}
+```
+
+In the Android Emulator, `10.0.2.2` maps to the development computer's `localhost`; plain `localhost` refers to the emulator itself. For a physical device, use the computer's reachable LAN IP address or `adb reverse tcp:3000 tcp:3000`. Cleartext HTTP is permitted for the debug build only through a debug network security config. Use HTTPS in production. Never place secrets in `BuildConfig`; anything in the APK can be extracted.
+
+## 15. Definition of Done
+
+A feature is not complete merely because its screen exists.
+
+Every feature must:
+- Meet its stated acceptance criteria.
+- Follow the separation-of-concerns rules.
+- Include loading, empty, success, and error states where relevant.
+- Validate user input.
+- Enforce authentication and ownership where required.
+- Include appropriate tests.
+- Avoid hardcoded secrets and unexplained magic values.
+- Be reviewed for accessibility (TalkBack, touch-target size, contrast) and Android usability.
+- Have relevant documentation updated.
+- Pass linting, type checking, and tests.
+
+---
+
+## 16. Open Decisions to Resolve During Implementation
+
+These decisions should be documented when the relevant phase begins:
+
+1. Whether users can maintain multiple saved attempts per challenge or one editable attempt per language.
+2. Whether the daily content publishing date is global (`Asia/Manila` initially) or based on each user's timezone.
+3. Whether account verification and password reset are required for the first public release.
+4. Whether reminders use local notifications (WorkManager) or push notifications (Firebase Cloud Messaging).
+5. Whether the admin interface is a protected web dashboard or a minimal internal tool.
+6. Whether AI-generated content requires human approval for every item or only after quality checks and sampling.
+7. Whether PostgreSQL production migration uses a separate Prisma schema/configuration and migration history or a controlled schema synchronization workflow.
+
+Do not silently make major product or data-model decisions. Record the decision and its rationale in this document.
