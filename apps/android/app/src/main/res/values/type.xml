@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Inter is the app's typeface. Material 3 components read their fonts from
+        the type scale, so each appearance is re-declared with the Inter family
+        and wired into the theme (values/themes.xml).
+    -->
+
+    <style name="TextAppearance.TechDaily.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.TechDaily.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/inter</item>
+    </style>
+
+    <!-- Legacy Material 2 aliases still used by a few components. -->
+    <style name="TextAppearance.TechDaily.Button" parent="TextAppearance.TechDaily.LabelLarge" />
+    <style name="TextAppearance.TechDaily.Caption" parent="TextAppearance.TechDaily.BodySmall" />
+    <style name="TextAppearance.TechDaily.Subtitle1" parent="TextAppearance.TechDaily.TitleMedium" />
+    <style name="TextAppearance.TechDaily.Subtitle2" parent="TextAppearance.TechDaily.TitleSmall" />
+    <style name="TextAppearance.TechDaily.Overline" parent="TextAppearance.TechDaily.LabelSmall" />
+</resources>

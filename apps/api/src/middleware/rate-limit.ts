@@ -1,0 +1,17 @@
+import { rateLimit } from "express-rate-limit";
+import { env } from "../config/env";
+
+/**
+ * Limits authentication attempts. Skipped in tests so the suite is not
+ * throttled by its own rapid requests.
+ */
+export const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => env.NODE_ENV === "test",
+  message: {
+    error: { code: "RATE_LIMITED", message: "Too many requests. Try again later." },
+  },
+});

@@ -1,0 +1,76 @@
+package com.techdaily.app.data.remote;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+
+import com.google.gson.Gson;
+import com.techdaily.app.BuildConfig;
+import com.techdaily.app.data.local.TokenStorage;
+
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+/** Builds and owns the single Retrofit stack for the app. */
+public final class ApiClient {
+
+    private static final long CONNECT_TIMEOUT_SECONDS = 15;
+    private static final long READ_TIMEOUT_SECONDS = 20;
+
+    private static ApiService apiService;
+    private static TokenStorage tokenStorage;
+
+    private ApiClient() {
+    }
+
+    public static synchronized void init(@NonNull Context context) {
+        if (apiService != null) {
+            return;
+        }
+
+        tokenStorage = new TokenStorage(context.getApplicationContext());
+        Gson gson = new Gson();
+        OkHttpClient baseClient = new OkHttpClient.Builder()
+                .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build();
+
+        Retrofit baseRetrofit = new Retrofit.Builder()
+                .baseUrl(BuildConfig.API_BASE_URL)
+                .client(baseClient)
+                .addConverterFactory(GsonConverterFactory.create(gson))
+                .build();
+        ApiService refreshApi = baseRetrofit.create(ApiService.class);
+
+        OkHttpClient authenticatedClient = baseClient.newBuilder()
+                .addInterceptor(new AuthInterceptor(tokenStorage))
+                .authenticator(new TokenAuthenticator(tokenStorage, refreshApi))
+                .build();
+
+        apiService = new Retrofit.Builder()
+                .baseUrl(BuildConfig.API_BASE_URL)
+                .client(authenticatedClient)
+                .addConverterFactory(GsonConverterFactory.create(gson))
+                .build()
+                .create(ApiService.class);
+    }
+
+    @NonNull
+    public static ApiService api() {
+        if (apiService == null) {
+            throw new IllegalStateException("ApiClient has not been initialized");
+        }
+        return apiService;
+    }
+
+    @NonNull
+    public static TokenStorage tokenStorage() {
+        if (tokenStorage == null) {
+            throw new IllegalStateException("ApiClient has not been initialized");
+        }
+        return tokenStorage;
+    }
+}

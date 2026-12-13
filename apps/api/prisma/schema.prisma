@@ -15,3 +15,79 @@ datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
 }
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ChallengeDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  displayName  String   @map("display_name")
+  role         UserRole @default(USER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  preferences   UserPreference?
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model UserPreference {
+  id                  String              @id @default(uuid())
+  userId              String              @unique @map("user_id")
+  experienceLevel     ExperienceLevel     @default(BEGINNER) @map("experience_level")
+  preferredLanguageId String?             @map("preferred_language_id")
+  challengeDifficulty ChallengeDifficulty @default(EASY) @map("challenge_difficulty")
+  reminderEnabled     Boolean             @default(false) @map("reminder_enabled")
+  reminderTime        String?             @map("reminder_time")
+  timezone            String              @default("UTC")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredLanguage ProgrammingLanguage? @relation(fields: [preferredLanguageId], references: [id], onDelete: SetNull)
+
+  @@map("user_preferences")
+}
+
+model ProgrammingLanguage {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  preferences UserPreference[]
+
+  @@map("programming_languages")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}

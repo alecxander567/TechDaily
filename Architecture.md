@@ -5,6 +5,46 @@
 > **Document status:** Initial architecture baseline  
 > **Last updated:** 2026-12-13
 
+## Contents
+
+- [1. Product Overview](#1-product-overview)
+- [2. Confirmed Product Decisions](#2-confirmed-product-decisions)
+- [3. Scope](#3-scope)
+  - [3.1 Initial release (MVP)](#31-initial-release-mvp)
+  - [3.2 Explicitly out of scope for the first release](#32-explicitly-out-of-scope-for-the-first-release)
+  - [3.3 Possible later enhancements](#33-possible-later-enhancements)
+- [4. User Roles](#4-user-roles)
+  - [4.1 User](#41-user)
+  - [4.2 Administrator / Content Reviewer](#42-administrator--content-reviewer)
+- [5. High-Level Architecture](#5-high-level-architecture)
+- [6. Technology Stack](#6-technology-stack)
+  - [Android platform considerations](#android-platform-considerations)
+  - [UI color palette](#ui-color-palette)
+  - [Typography](#typography)
+  - [Theme mode](#theme-mode)
+- [7. Application Structure](#7-application-structure)
+  - [7.1 Suggested repository layout](#71-suggested-repository-layout)
+  - [7.2 Separation of concerns](#72-separation-of-concerns)
+- [8. Database Design](#8-database-design)
+  - [8.1 Core entities](#81-core-entities)
+  - [8.2 Relationship overview](#82-relationship-overview)
+  - [8.3 Data modeling decisions](#83-data-modeling-decisions)
+  - [8.4 MySQL and PostgreSQL compatibility](#84-mysql-and-postgresql-compatibility)
+- [9. API Design](#9-api-design)
+  - [9.1 Authentication](#91-authentication)
+  - [9.2 Preferences and profile](#92-preferences-and-profile)
+  - [9.3 Daily content and challenges](#93-daily-content-and-challenges)
+  - [9.4 Insights and bookmarks](#94-insights-and-bookmarks)
+  - [9.5 Quiz and progress](#95-quiz-and-progress)
+  - [9.6 Admin](#96-admin)
+- [10. Daily Content Lifecycle](#10-daily-content-lifecycle)
+- [11. Security and Privacy](#11-security-and-privacy)
+- [12. Testing Strategy](#12-testing-strategy)
+- [13. Development Phases](#13-development-phases)
+- [14. Environment Configuration](#14-environment-configuration)
+- [15. Definition of Done](#15-definition-of-done)
+- [16. Open Decisions to Resolve During Implementation](#16-open-decisions-to-resolve-during-implementation)
+
 ## 1. Product Overview
 
 TechDaily is a daily programming-practice and technology-knowledge native Android application for anyone interested in programming, software engineering, and technology.
@@ -191,6 +231,31 @@ flowchart TB
 - Android 13+ requires the runtime `POST_NOTIFICATIONS` permission for notifications; Android also restricts exact alarms and background work. Prefer WorkManager for daily reminders.
 - Cleartext HTTP is blocked by default. Allow it only in the debug build (via a debug network security config) for talking to the local API; release builds use HTTPS only.
 - Android is the only supported client. Because the backend is a platform-neutral REST API, a client for another platform could be added later without changing the backend contract.
+
+### UI color palette
+
+TechDaily uses a four-color brand palette, mapped to Material 3 roles in `res/values/colors.xml` and the app theme:
+
+| Color | Hex | Material 3 role |
+|---|---|---|
+| Red | `#D91B24` | Primary — main actions, emphasis, selected states |
+| Maroon | `#761F21` | Primary container / secondary — headers, filled containers |
+| Light gray | `#C4C4C4` | Secondary/tertiary container, surface variant |
+| Charcoal | `#504141` | Tertiary, outline, on-surface-variant text |
+
+Usage rules:
+- Use white text/icons on red and maroon backgrounds; use charcoal text on light gray.
+- Keep the palette in resource files; do not hardcode hex values in layouts or Java code.
+- Dark theme reuses the same palette with adjusted role assignments (`values-night/themes.xml`) so contrast stays readable.
+- Every screen must remain readable with TalkBack and at large font sizes; check contrast when combining palette colors.
+
+### Typography
+
+The app uses **Inter** (`res/font/inter.ttf`, SIL Open Font License, see `apps/android/licenses/Inter-OFL.txt`) as its primary typeface. It is applied through the Material 3 type scale overrides in `res/values/type.xml`, wired into the theme in `res/values/themes.xml`. Add new text styles by extending the `TextAppearance.TechDaily.*` family rather than setting fonts per widget.
+
+### Theme mode
+
+The MVP ships with **light mode only** (`Theme.Material3.Light.NoActionBar`). Dark mode is a planned later enhancement; when it is added, reintroduce `values-night` resources with the same palette roles.
 
 ## 7. Application Structure
 
@@ -722,10 +787,23 @@ These decisions should be documented when the relevant phase begins:
 
 1. Whether users can maintain multiple saved attempts per challenge or one editable attempt per language.
 2. Whether the daily content publishing date is global (`Asia/Manila` initially) or based on each user's timezone.
-3. Whether account verification and password reset are required for the first public release.
+3. ~~Whether account verification and password reset are required for the first public release.~~
+   **Resolved (Phase 2):** deferred. Phase 2 implements registration, login, logout, refresh,
+   and preferences. Email verification and password reset require an email provider and will
+   be decided before public launch.
 4. Whether reminders use local notifications (WorkManager) or push notifications (Firebase Cloud Messaging).
 5. Whether the admin interface is a protected web dashboard or a minimal internal tool.
 6. Whether AI-generated content requires human approval for every item or only after quality checks and sampling.
-7. Whether PostgreSQL production migration uses a separate Prisma schema/configuration and migration history or a controlled schema synchronization workflow.
+7. ~~Whether PostgreSQL production migration uses a separate Prisma schema/configuration and migration history or a controlled schema synchronization workflow.~~
+   **Resolved (Phase 2):** a separate PostgreSQL migration history is created when staging/Neon
+   is configured. Local development maintains only the MySQL history. The shared
+   `schema.prisma` stays provider-neutral; the datasource provider is switched deliberately
+   for PostgreSQL migration generation, and MySQL SQL is never applied to PostgreSQL.
+
+Additional Phase 2 decisions:
+
+- Password hashing: Argon2id.
+- Tokens: short-lived access JWT plus a rotating, revocable refresh token stored hashed in the database.
+- Access tokens are not stored server-side; logout revokes the refresh token, and the access token expires on its own short TTL.
 
 Do not silently make major product or data-model decisions. Record the decision and its rationale in this document.

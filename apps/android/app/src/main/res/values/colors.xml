@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TechDaily brand palette (see Architecture.md, UI color palette). -->
+    <color name="td_red">#D91B24</color>
+    <color name="td_red_light">#EE5A60</color>
+    <color name="td_red_dark">#C21820</color>
+    <color name="td_maroon">#761F21</color>
+    <color name="td_gray">#C4C4C4</color>
+    <color name="td_charcoal">#504141</color>
+
+    <color name="td_white">#FFFFFF</color>
+    <color name="td_black">#1A1A1A</color>
+</resources>

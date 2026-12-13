@@ -1,3 +1,50 @@
 <resources>
-    <style name="Theme.TechDaily" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!-- Light theme for now; dark mode is a planned later enhancement. -->
+    <style name="Theme.TechDaily" parent="Theme.Material3.Light.NoActionBar">
+        <!-- Brand palette mapped to Material 3 roles. -->
+        <item name="colorPrimary">@color/td_red</item>
+        <item name="colorOnPrimary">@color/td_white</item>
+        <item name="colorPrimaryContainer">@color/td_maroon</item>
+        <item name="colorOnPrimaryContainer">@color/td_white</item>
+
+        <item name="colorSecondary">@color/td_maroon</item>
+        <item name="colorOnSecondary">@color/td_white</item>
+        <item name="colorSecondaryContainer">@color/td_gray</item>
+        <item name="colorOnSecondaryContainer">@color/td_charcoal</item>
+
+        <item name="colorTertiary">@color/td_charcoal</item>
+        <item name="colorOnTertiary">@color/td_white</item>
+        <item name="colorTertiaryContainer">@color/td_gray</item>
+        <item name="colorOnTertiaryContainer">@color/td_charcoal</item>
+
+        <item name="colorOutline">@color/td_charcoal</item>
+        <item name="colorSurfaceVariant">@color/td_gray</item>
+        <item name="colorOnSurfaceVariant">@color/td_charcoal</item>
+
+        <!-- Inter as the app typeface. -->
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.TechDaily.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.TechDaily.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.TechDaily.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.TechDaily.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.TechDaily.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.TechDaily.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.TechDaily.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.TechDaily.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.TechDaily.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.TechDaily.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.TechDaily.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.TechDaily.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.TechDaily.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.TechDaily.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.TechDaily.LabelSmall</item>
+
+        <item name="textAppearanceButton">@style/TextAppearance.TechDaily.Button</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.TechDaily.Caption</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.TechDaily.Subtitle1</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.TechDaily.Subtitle2</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.TechDaily.Overline</item>
+    </style>
 </resources>

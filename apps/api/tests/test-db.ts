@@ -1,0 +1,15 @@
+import { prisma } from "../src/database/prisma";
+
+/** Integration tests run only when a dedicated test database is configured. */
+export const hasTestDatabase = Boolean(process.env.TEST_DATABASE_URL);
+
+export async function resetDatabase(): Promise<void> {
+  if (!hasTestDatabase) {
+    return;
+  }
+
+  await prisma.refreshToken.deleteMany();
+  await prisma.userPreference.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.programmingLanguage.deleteMany();
+}

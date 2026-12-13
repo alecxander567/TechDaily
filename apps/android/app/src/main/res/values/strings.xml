@@ -1,4 +1,37 @@
 <resources>
     <string name="app_name">TechDaily</string>
-    <string name="welcome_message">Practice a little. Learn a little. Every day.</string>
+
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Sign in to continue your daily practice.</string>
+    <string name="register_title">Create your account</string>
+    <string name="register_subtitle">Practice a little. Learn a little. Every day.</string>
+
+    <string name="email_label">Email</string>
+    <string name="password_label">Password</string>
+    <string name="confirm_password_label">Confirm password</string>
+    <string name="display_name_label">Display name</string>
+
+    <string name="login_action">Sign in</string>
+    <string name="register_action">Create account</string>
+    <string name="no_account">New here? Create an account</string>
+    <string name="have_account">Already have an account? Sign in</string>
+
+    <string name="home_title">TechDaily</string>
+    <string name="home_greeting">Ready for today\'s practice?</string>
+    <string name="home_tagline">Practice a little. Learn a little. Every day.</string>
+    <string name="profile_action">Profile</string>
+    <string name="preferences_action">Preferences</string>
+
+    <string name="profile_title">Profile</string>
+    <string name="save_action">Save</string>
+    <string name="sign_out_action">Sign out</string>
+
+    <string name="preferences_title">Preferences</string>
+    <string name="experience_label">Experience level</string>
+    <string name="difficulty_label">Challenge difficulty</string>
+    <string name="language_label">Preferred language</string>
+    <string name="timezone_label">Timezone</string>
+    <string name="reminder_enabled_label">Daily reminder</string>
+    <string name="reminder_time_label">Reminder time (HH:MM)</string>
+    <string name="no_language">No preference</string>
 </resources>

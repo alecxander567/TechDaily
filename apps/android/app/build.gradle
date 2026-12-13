@@ -24,7 +24,12 @@ android {
     buildTypes {
         debug {
             // 10.0.2.2 maps to the development computer's localhost from the emulator.
-            buildConfigField "String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\""
+            // Override for a physical device, for example:
+            //   ./gradlew installDebug -PAPI_BASE_URL=http://localhost:3000/api/v1/
+            // together with: adb reverse tcp:3000 tcp:3000
+            def debugApiBaseUrl = project.findProperty("API_BASE_URL")
+                    ?: "http://10.0.2.2:3000/api/v1/"
+            buildConfigField "String", "API_BASE_URL", "\"${debugApiBaseUrl}\""
         }
         release {
             minifyEnabled true
@@ -49,6 +54,8 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.9.4'
     implementation 'androidx.lifecycle:lifecycle-livedata:2.9.4'
 
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+
     implementation 'androidx.navigation:navigation-fragment:2.9.4'
     implementation 'androidx.navigation:navigation-ui:2.9.4'
 
@@ -60,6 +67,8 @@ dependencies {
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'androidx.arch.core:core-testing:2.2.0'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'

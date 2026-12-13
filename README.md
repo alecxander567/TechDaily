@@ -195,8 +195,15 @@ android {
 Network addressing during development:
 
 - **Android Emulator:** use `10.0.2.2`, which maps to the development computer's `localhost`. Plain `localhost` refers to the emulator itself.
-- **Physical device:** use the development computer's LAN IP address (for example `http://192.168.x.x:3000/api/v1/`) and make sure both devices are on the same network. Alternatively run `adb reverse tcp:3000 tcp:3000` over USB and use `http://localhost:3000/api/v1/`.
+- **Physical device:** use the development computer's LAN IP address (for example `http://192.168.x.x:3000/api/v1/`) and make sure both devices are on the same network. Alternatively run `adb reverse tcp:3000 tcp:3000` over USB or wireless debugging and build with `-PAPI_BASE_URL=http://localhost:3000/api/v1/`.
 - Cleartext HTTP is blocked by default on modern Android. Allow it for the **debug** build only through a debug-scoped `network_security_config.xml`. Release builds must use HTTPS.
+
+The debug API URL can be overridden without editing files:
+
+```bash
+adb reverse tcp:3000 tcp:3000
+./gradlew installDebug -PAPI_BASE_URL=http://localhost:3000/api/v1/
+```
 
 ### 7. Run the Android app
 
@@ -219,6 +226,19 @@ Confirm the app can reach the backend health endpoint before building features.
 
 Prisma migrations are database-provider-specific. Maintain separate provider migration histories/configurations or a deliberate schema deployment workflow. Test migrations against a staging Neon database before production.
 
+Migration workflow (decided in Phase 2): MySQL migration history is maintained locally under `apps/api/prisma/migrations`. The PostgreSQL history is created separately when staging/Neon is configured, so MySQL-generated SQL is never applied to PostgreSQL.
+
+Backend integration tests use a dedicated MySQL database:
+
+```bash
+# create the test database once, then apply migrations to it
+cd apps/api
+DATABASE_URL="mysql://USER:PASSWORD@localhost:3306/techdaily_test" npx prisma migrate deploy
+npm test
+```
+
+Tests that need a database are skipped when `TEST_DATABASE_URL` is not set.
+
 Never commit database connection strings or production credentials.
 
 ## Environment Variables
@@ -230,6 +250,7 @@ Never commit database connection strings or production credentials.
 | `NODE_ENV` | Runtime environment |
 | `PORT` | API port |
 | `DATABASE_URL` | Current environment's database connection |
+| `TEST_DATABASE_URL` | Dedicated MySQL database used by backend integration tests |
 | `JWT_ACCESS_SECRET` | Access-token signing secret |
 | `JWT_REFRESH_SECRET` | Refresh-token signing secret |
 | `ACCESS_TOKEN_TTL` | Access-token lifetime |
@@ -309,11 +330,17 @@ Not included initially:
 
 ## Current Project Status
 
-**Status:** Planning / pre-implementation.
+**Status:** Phases 1–2 complete (project foundation; authentication and user preferences).
 
-**Next milestone:** Phase 1 — Project Foundation and Architecture.
+Phase 2 includes:
 
-No feature should be considered implemented until it exists in the repository and has passed its relevant validation and tests.
+- Registration, login, logout, refresh, and current-user endpoints.
+- Argon2id password hashing and access/refresh token handling with rotation and revocation.
+- EncryptedSharedPreferences token storage on Android.
+- Profile and preference screens (experience level, difficulty, language, timezone, reminders).
+- Backend integration tests for authentication, token reuse, validation, and per-user isolation.
+
+**Next milestone:** Phase 3 — Daily Coding Challenges.
 
 ## License
 

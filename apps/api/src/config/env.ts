@@ -1,21 +1,28 @@
 import "dotenv/config";
 import { z } from "zod";
 
+// dotenv reads `KEY=` as an empty string. Treat blank values as unset so an
+// optional variable that is present but empty does not fail validation.
+const optionalString = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().min(1).optional(),
+);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
 
   // Required once Prisma-backed features are implemented. Optional during the
   // foundation phase so the API can start without a configured database.
-  DATABASE_URL: z.string().min(1).optional(),
+  DATABASE_URL: optionalString,
 
-  JWT_ACCESS_SECRET: z.string().min(1).optional(),
-  JWT_REFRESH_SECRET: z.string().min(1).optional(),
+  JWT_ACCESS_SECRET: optionalString,
+  JWT_REFRESH_SECRET: optionalString,
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL: z.string().default("7d"),
 
   AI_PROVIDER: z.enum(["gemini"]).default("gemini"),
-  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_API_KEY: optionalString,
   CONTENT_TIMEZONE: z.string().default("Asia/Manila"),
   CONTENT_PUBLISH_TIME: z
     .string()
