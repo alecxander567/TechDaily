@@ -3,7 +3,7 @@
 > **Product:** TechDaily  
 > **Tagline:** Practice a little. Learn a little. Every day.  
 > **Document status:** Initial architecture baseline  
-> **Last updated:** 2026-12-13
+> **Last updated:** 2026-12-15
 
 ## Contents
 
@@ -496,7 +496,9 @@ Use versioned REST endpoints under `/api/v1`.
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/v1/insights` | Browse insights |
+| GET | `/api/v1/insights/categories` | List insight categories with published counts |
 | GET | `/api/v1/insights/:insightId` | Get insight details |
+| GET | `/api/v1/news/today` | Get the cached daily Hacker News stories |
 | GET | `/api/v1/insights/:insightId/quiz` | Get quiz questions without answer keys |
 | GET | `/api/v1/bookmarks` | List current user's bookmarks |
 | POST | `/api/v1/bookmarks` | Add bookmark |
@@ -616,7 +618,7 @@ stateDiagram-v2
 
 Each phase should be implemented, tested, documented, and reviewed before starting the next phase. Do not build every feature at once.
 
-### Phase 1 — Project Foundation and Architecture
+### Phase 1 — Project Foundation and Architecture ✅ Complete
 - Create repository and workspace structure.
 - Initialize the native Android (Java) project in Android Studio with Gradle, ViewBinding, Navigation, Retrofit, and the chosen `minSdk`/`targetSdk`.
 - Initialize Express TypeScript API.
@@ -628,7 +630,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** Android app builds and runs on an emulator or device; API starts; local MySQL connects; Prisma schema/migration workflow is tested; health endpoint works.
 
-### Phase 2 — Authentication and User Preferences
+### Phase 2 — Authentication and User Preferences ✅ Complete
 - Registration, login, logout, and current-user endpoint.
 - Password hashing and token handling.
 - Secure token persistence in the Android app (EncryptedSharedPreferences).
@@ -638,7 +640,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** A user can create an account, sign in, persist a session securely, update preferences, and sign out.
 
-### Phase 3 — Daily Coding Challenges
+### Phase 3 — Daily Coding Challenges ✅ Complete
 - Challenge and language data models.
 - Challenge list and detail APIs.
 - Daily challenge retrieval.
@@ -650,7 +652,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** A user can retrieve a challenge, write and save a solution, revisit it, and reveal help intentionally. No code execution is included.
 
-### Phase 4 — Daily Tech Insights
+### Phase 4 — Daily Tech Insights ✅ Complete
 - Category and insight data models.
 - Daily insight retrieval.
 - Insight detail UI and API.
@@ -820,5 +822,40 @@ Additional Phase 3 decisions:
 - `daily_contents.content_date` is a `DATE` stored at UTC midnight and evaluated in
   `CONTENT_TIMEZONE`. `timezone_policy` records the timezone used for each row.
 - Attempts require an active programming language; the challenge itself stays language-neutral.
+
+Additional Phase 4 decisions:
+
+- `daily_contents` now groups both the challenge and the insight. `GET /daily-content/today`
+  returns each part only when it is published, so a missing insight or challenge never hides the
+  other.
+- Bookmarks keep a real foreign key (`bookmarks.insight_id`) instead of a polymorphic
+  `target_type`/`target_id` pair. The API still exposes `targetType`/`targetId` (currently only
+  `INSIGHT`), and another bookmarkable content type would add its own column or table rather than
+  lose referential integrity.
+- Only published insights can be bookmarked. Adding the same bookmark twice is idempotent: the
+  existing row is returned instead of failing on the unique constraint.
+- Insight detail responses include both `isBookmarked` and `bookmarkId` so the client can remove a
+  bookmark without an extra lookup. Insight lists stay bookmark-free and the bookmarks screen
+  covers saved-content management.
+- Insight browsing filters by category slug, and `GET /insights/categories` returns published
+  insight counts per category. Draft and archived insights are never exposed to users.
+- The Android bottom navigation has five destinations (Home, Challenges, Insights, Attempts,
+  Profile); bookmarks are reached from Insights and Home.
+- The daily tech news feed is a read-through snapshot. The Firebase Hacker News API supplies
+  top-story ids and item details, and the Algolia Hacker News API supplies front-page ranking and
+  metadata. Stories are deduplicated by HN id, ranked by score, capped at 10, and cached per
+  content date in `tech_news_items`. Article thumbnails are best-effort Open Graph/Twitter image
+  URLs read from each story's page (direct image links are used as is) and stored with the
+  snapshot; a missing image is not an error. One failing source is tolerated; with no cache and
+  both sources down the endpoint returns `502 NEWS_UNAVAILABLE`. A Phase 8 scheduled worker can
+  pre-warm the same rows. The feed is rendered inline on the Home screen; there is no separate
+  news destination.
+- Tech insights are generated from GitHub rather than seeded: the GitHub REST API supplies a
+  rotating popular repository (stable per content date) and its README, and a pure builder turns
+  the metadata plus cleaned README text into the lesson fields. Generated insights use
+  `source_key = github-daily:YYYY-MM-DD` (unique), are published once per content date, and are
+  returned as today's insight when `daily_contents` has no explicit insight. GitHub failures
+  leave the daily challenge intact and the insight empty. This read-through generation can move
+  to the Phase 8 scheduled worker later.
 
 Do not silently make major product or data-model decisions. Record the decision and its rationale in this document.

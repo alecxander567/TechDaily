@@ -4,10 +4,15 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.techdaily.app.data.remote.ApiDtos;
+import com.techdaily.app.model.Bookmark;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.ChallengeHint;
 import com.techdaily.app.model.ChallengeLanguageVersion;
+import com.techdaily.app.model.DailyContent;
+import com.techdaily.app.model.Insight;
+import com.techdaily.app.model.InsightCategory;
+import com.techdaily.app.model.NewsItem;
 import com.techdaily.app.model.ProgrammingLanguage;
 import com.techdaily.app.model.User;
 import com.techdaily.app.model.UserPreferences;
@@ -152,6 +157,127 @@ final class Mappers {
         if (attempts != null) {
             for (ApiDtos.Attempt attempt : attempts) {
                 result.add(toAttempt(attempt));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static DailyContent toDailyContent(@Nullable ApiDtos.DailyContent dto) {
+        if (dto == null) {
+            return new DailyContent("", "", null, null);
+        }
+        return new DailyContent(
+                valueOrEmpty(dto.date),
+                valueOrEmpty(dto.timezonePolicy),
+                dto.challenge != null ? toChallenge(dto.challenge) : null,
+                dto.insight != null ? toInsight(dto.insight) : null);
+    }
+
+    @NonNull
+    static InsightCategory toInsightCategory(@Nullable ApiDtos.InsightCategory dto) {
+        if (dto == null) {
+            return new InsightCategory("", UNKNOWN, "", 0);
+        }
+        return new InsightCategory(
+                valueOrEmpty(dto.id),
+                dto.name != null ? dto.name : UNKNOWN,
+                valueOrEmpty(dto.slug),
+                dto.insightsCount != null ? dto.insightsCount : 0);
+    }
+
+    @NonNull
+    static Insight toInsight(@Nullable ApiDtos.Insight dto) {
+        if (dto == null) {
+            return new Insight("", UNKNOWN, toInsightCategory(null), "",
+                    null, null, null, null, 0, null, null);
+        }
+        return new Insight(
+                valueOrEmpty(dto.id),
+                dto.title != null ? dto.title : UNKNOWN,
+                toInsightCategory(dto.category),
+                valueOrEmpty(dto.introduction),
+                dto.body,
+                dto.practicalExample,
+                dto.realWorldApplication,
+                dto.keyTakeaway,
+                dto.estimatedReadMinutes != null ? dto.estimatedReadMinutes : 0,
+                dto.publishedAt,
+                dto.bookmarkId);
+    }
+
+    @NonNull
+    static List<Insight> toInsights(@Nullable List<ApiDtos.Insight> insights) {
+        List<Insight> result = new ArrayList<>();
+        if (insights != null) {
+            for (ApiDtos.Insight insight : insights) {
+                result.add(toInsight(insight));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static List<InsightCategory> toCategories(
+            @Nullable List<ApiDtos.InsightCategory> categories) {
+        List<InsightCategory> result = new ArrayList<>();
+        if (categories != null) {
+            for (ApiDtos.InsightCategory category : categories) {
+                result.add(toInsightCategory(category));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static Bookmark toBookmark(@Nullable ApiDtos.Bookmark dto) {
+        if (dto == null) {
+            return new Bookmark("", Bookmark.TARGET_INSIGHT, "", null, toInsight(null));
+        }
+        return new Bookmark(
+                valueOrEmpty(dto.id),
+                dto.targetType != null ? dto.targetType : Bookmark.TARGET_INSIGHT,
+                valueOrEmpty(dto.targetId),
+                dto.createdAt,
+                toInsight(dto.insight));
+    }
+
+    @NonNull
+    static List<Bookmark> toBookmarks(@Nullable List<ApiDtos.Bookmark> bookmarks) {
+        List<Bookmark> result = new ArrayList<>();
+        if (bookmarks != null) {
+            for (ApiDtos.Bookmark bookmark : bookmarks) {
+                result.add(toBookmark(bookmark));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static NewsItem toNewsItem(@Nullable ApiDtos.NewsItem dto) {
+        if (dto == null) {
+            return new NewsItem("", 0, 0, UNKNOWN, null, null, UNKNOWN, 0, 0, null, null);
+        }
+        return new NewsItem(
+                valueOrEmpty(dto.id),
+                dto.hnId != null ? dto.hnId : 0,
+                dto.rank != null ? dto.rank : 0,
+                dto.title != null ? dto.title : UNKNOWN,
+                dto.url,
+                dto.imageUrl,
+                dto.author != null ? dto.author : UNKNOWN,
+                dto.score != null ? dto.score : 0,
+                dto.commentsCount != null ? dto.commentsCount : 0,
+                dto.storyTime,
+                dto.discussionUrl);
+    }
+
+    @NonNull
+    static List<NewsItem> toNewsItems(@Nullable List<ApiDtos.NewsItem> items) {
+        List<NewsItem> result = new ArrayList<>();
+        if (items != null) {
+            for (ApiDtos.NewsItem item : items) {
+                result.add(toNewsItem(item));
             }
         }
         return result;

@@ -87,6 +87,9 @@ public class MainActivity extends AppCompatActivity {
         if (menuId == R.id.nav_challenges) {
             return R.id.challengeListFragment;
         }
+        if (menuId == R.id.nav_insights) {
+            return R.id.insightListFragment;
+        }
         if (menuId == R.id.nav_attempts) {
             return R.id.attemptHistoryFragment;
         }
@@ -103,6 +106,10 @@ public class MainActivity extends AppCompatActivity {
         } else if (destinationId == R.id.challengeListFragment
                 || destinationId == R.id.challengeDetailFragment) {
             menuId = R.id.nav_challenges;
+        } else if (destinationId == R.id.insightListFragment
+                || destinationId == R.id.insightDetailFragment
+                || destinationId == R.id.bookmarkListFragment) {
+            menuId = R.id.nav_insights;
         } else if (destinationId == R.id.attemptHistoryFragment) {
             menuId = R.id.nav_attempts;
         } else if (destinationId == R.id.profileFragment

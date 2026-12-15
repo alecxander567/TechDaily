@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes";
+import { bookmarksRouter } from "../modules/bookmarks/bookmarks.routes";
 import { challengesRouter } from "../modules/challenges/challenges.routes";
 import { dailyContentRouter } from "../modules/daily-content/daily-content.routes";
+import { insightsRouter } from "../modules/insights/insights.routes";
+import { newsRouter } from "../modules/news/news.routes";
 import { preferencesRouter } from "../modules/preferences/preferences.routes";
 import { programmingLanguagesRouter } from "../modules/programming-languages/programming-languages.routes";
 import { usersRouter } from "../modules/users/users.routes";
@@ -15,4 +18,7 @@ apiRouter.use("/users/me/preferences", preferencesRouter);
 apiRouter.use("/users", usersRouter);
 apiRouter.use("/programming-languages", programmingLanguagesRouter);
 apiRouter.use("/challenges", challengesRouter);
+apiRouter.use("/insights", insightsRouter);
+apiRouter.use("/bookmarks", bookmarksRouter);
+apiRouter.use("/news", newsRouter);
 apiRouter.use("/daily-content", dailyContentRouter);

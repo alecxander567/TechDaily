@@ -8,6 +8,9 @@ import com.techdaily.app.data.local.TokenStorage;
 import com.techdaily.app.data.remote.ApiClient;
 import com.techdaily.app.data.repository.AuthRepository;
 import com.techdaily.app.data.repository.ChallengeRepository;
+import com.techdaily.app.data.repository.DailyContentRepository;
+import com.techdaily.app.data.repository.InsightRepository;
+import com.techdaily.app.data.repository.NewsRepository;
 import com.techdaily.app.data.repository.UserRepository;
 
 /**
@@ -23,6 +26,9 @@ public final class AppContainer {
     private final AuthRepository authRepository;
     private final UserRepository userRepository;
     private final ChallengeRepository challengeRepository;
+    private final InsightRepository insightRepository;
+    private final DailyContentRepository dailyContentRepository;
+    private final NewsRepository newsRepository;
 
     private AppContainer(@NonNull Context applicationContext) {
         ApiClient.init(applicationContext);
@@ -30,6 +36,9 @@ public final class AppContainer {
         authRepository = new AuthRepository(ApiClient.api(), tokenStorage);
         userRepository = new UserRepository(ApiClient.api());
         challengeRepository = new ChallengeRepository(ApiClient.api());
+        insightRepository = new InsightRepository(ApiClient.api());
+        dailyContentRepository = new DailyContentRepository(ApiClient.api());
+        newsRepository = new NewsRepository(ApiClient.api());
     }
 
     public static synchronized void init(@NonNull Context applicationContext) {
@@ -64,5 +73,20 @@ public final class AppContainer {
     @NonNull
     public ChallengeRepository challengeRepository() {
         return challengeRepository;
+    }
+
+    @NonNull
+    public InsightRepository insightRepository() {
+        return insightRepository;
+    }
+
+    @NonNull
+    public DailyContentRepository dailyContentRepository() {
+        return dailyContentRepository;
+    }
+
+    @NonNull
+    public NewsRepository newsRepository() {
+        return newsRepository;
     }
 }

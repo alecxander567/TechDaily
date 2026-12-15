@@ -48,6 +48,15 @@
         <action
             android:id="@+id/action_homeFragment_to_challengeDetailFragment"
             app:destination="@id/challengeDetailFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_insightListFragment"
+            app:destination="@id/insightListFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_bookmarkListFragment"
+            app:destination="@id/bookmarkListFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_insightDetailFragment"
+            app:destination="@id/insightDetailFragment" />
     </fragment>
 
     <fragment
@@ -90,5 +99,31 @@
         android:id="@+id/attemptHistoryFragment"
         android:name="com.techdaily.app.ui.challenges.AttemptHistoryFragment"
         android:label="@string/attempts_title" />
+
+    <fragment
+        android:id="@+id/insightListFragment"
+        android:name="com.techdaily.app.ui.insights.InsightListFragment"
+        android:label="@string/insights_title">
+        <action
+            android:id="@+id/action_insightListFragment_to_insightDetailFragment"
+            app:destination="@id/insightDetailFragment" />
+        <action
+            android:id="@+id/action_insightListFragment_to_bookmarkListFragment"
+            app:destination="@id/bookmarkListFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/insightDetailFragment"
+        android:name="com.techdaily.app.ui.insights.InsightDetailFragment"
+        android:label="@string/insights_title" />
+
+    <fragment
+        android:id="@+id/bookmarkListFragment"
+        android:name="com.techdaily.app.ui.insights.BookmarkListFragment"
+        android:label="@string/bookmarks_title">
+        <action
+            android:id="@+id/action_bookmarkListFragment_to_insightDetailFragment"
+            app:destination="@id/insightDetailFragment" />
+    </fragment>
 
 </navigation>

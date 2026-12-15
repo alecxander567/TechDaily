@@ -44,6 +44,12 @@ enum AttemptStatus {
   COMPLETED
 }
 
+enum InsightStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 // Mirrors the daily content lifecycle in Architecture.md section 10.
 enum ContentStatus {
   DRAFT
@@ -68,6 +74,7 @@ model User {
   preferences       UserPreference?
   refreshTokens     RefreshToken[]
   challengeAttempts UserChallengeAttempt[]
+  bookmarks         Bookmark[]
 
   @@map("users")
 }
@@ -189,22 +196,102 @@ model UserChallengeAttempt {
   @@map("user_challenge_attempts")
 }
 
-// Groups the content for one publication date. The insight relation is added
-// with the insights feature; the date is evaluated in the configured content
-// timezone (a global publishing date for the MVP).
+// Groups the content for one publication date. The date is evaluated in the
+// configured content timezone (a global publishing date for the MVP).
 model DailyContent {
   id             String        @id @default(uuid())
   contentDate    DateTime      @map("content_date") @db.Date
   timezonePolicy String        @map("timezone_policy")
   challengeId    String?       @map("challenge_id")
+  insightId      String?       @map("insight_id")
   status         ContentStatus @default(DRAFT)
   publishedAt    DateTime?     @map("published_at")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
   challenge CodingChallenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  insight   TechInsight?     @relation(fields: [insightId], references: [id], onDelete: SetNull)
 
   @@unique([contentDate])
   @@index([status, contentDate])
   @@map("daily_contents")
+}
+
+// Insight category used for browsing and filtering.
+model TechCategory {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  insights TechInsight[]
+
+  @@map("tech_categories")
+}
+
+// A daily technology lesson. The body fields mirror the insight authoring
+// guidance in Skills.md so a published insight is self-contained.
+model TechInsight {
+  id                   String        @id @default(uuid())
+  title                String
+  categoryId           String        @map("category_id")
+  introduction         String        @db.Text
+  body                 String        @db.Text
+  practicalExample     String        @map("practical_example") @db.Text
+  realWorldApplication String        @map("real_world_application") @db.Text
+  keyTakeaway          String        @map("key_takeaway") @db.Text
+  estimatedReadMinutes Int           @map("estimated_read_minutes")
+  status               InsightStatus @default(DRAFT)
+  // Provenance for generated insights, for example github-daily:2026-12-15.
+  sourceKey            String?       @unique @map("source_key")
+  publishedAt          DateTime?     @map("published_at")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  category      TechCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  bookmarks     Bookmark[]
+  dailyContents DailyContent[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@map("tech_insights")
+}
+
+// One bookmark row per user and saved insight. Keeping a real FK to the target
+// preserves referential integrity; the API still exposes targetType/targetId
+// so other bookmarkable content types can be added later.
+model Bookmark {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  insightId String   @map("insight_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  insight TechInsight @relation(fields: [insightId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, insightId])
+  @@index([userId, createdAt])
+  @@map("bookmarks")
+}
+
+// Daily snapshot of Hacker News stories. Cached per content date so the
+// upstream APIs are fetched once a day and the feed stays stable afterwards.
+model TechNewsItem {
+  id            String   @id @default(uuid())
+  contentDate   DateTime @map("content_date") @db.Date
+  hnId          Int      @map("hn_id")
+  rank          Int
+  title         String
+  url           String?  @db.Text
+  imageUrl      String?  @map("image_url") @db.Text
+  author        String
+  score         Int
+  commentsCount Int      @map("comments_count")
+  storyTime     DateTime @map("story_time")
+  fetchedAt     DateTime @default(now()) @map("fetched_at")
+
+  @@unique([contentDate, hnId])
+  @@index([contentDate, rank])
+  @@map("tech_news_items")
 }

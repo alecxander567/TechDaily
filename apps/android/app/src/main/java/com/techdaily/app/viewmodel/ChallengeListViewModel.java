@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.techdaily.app.data.repository.ChallengeRepository;
+import com.techdaily.app.data.repository.DailyContentRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Challenge;
 
@@ -19,6 +20,8 @@ public class ChallengeListViewModel extends ViewModel {
 
     private final ChallengeRepository challengeRepository =
             AppContainer.get().challengeRepository();
+    private final DailyContentRepository dailyContentRepository =
+            AppContainer.get().dailyContentRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
@@ -47,9 +50,10 @@ public class ChallengeListViewModel extends ViewModel {
     public void load() {
         loading.setValue(true);
         error.setValue(null);
-        challengeRepository.getTodayContent(result -> {
+        dailyContentRepository.getToday(result -> {
             if (result.isSuccess()) {
-                todayChallenge.setValue(result.getData());
+                todayChallenge.setValue(
+                        result.getData() != null ? result.getData().getChallenge() : null);
             } else {
                 error.setValue(result.getError());
             }

@@ -86,4 +86,47 @@
     <string name="solution_saved">Solution saved</string>
     <string name="challenge_completed">Challenge marked complete</string>
     <string name="attempt_meta">%1$s · %2$s</string>
+
+    <!-- Tech insights -->
+    <string name="nav_insights">Insights</string>
+    <string name="insights_title">Tech insights</string>
+    <string name="insights_action">Tech insights</string>
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="bookmarks_action">My bookmarks</string>
+    <string name="home_insights_title">Tech insights</string>
+    <string name="home_insights_subtitle">Read and bookmark lessons</string>
+    <string name="home_bookmarks_title">Bookmarks</string>
+    <string name="home_bookmarks_subtitle">Saved insights</string>
+    <string name="today_insight_title">Today\'s insight</string>
+    <string name="no_today_insight">No insight is published for today yet.</string>
+    <string name="open_insight_action">Read insight</string>
+    <string name="all_categories">All categories</string>
+    <string name="category_filter_label">Category</string>
+    <string name="no_insights">No insights yet. Check back soon.</string>
+    <string name="no_bookmarks">You have not bookmarked any insights yet.</string>
+    <string name="insight_meta">%1$s · %2$s</string>
+    <plurals name="minutes_read">
+        <item quantity="one">%1$d min read</item>
+        <item quantity="other">%1$d min read</item>
+    </plurals>
+    <string name="save_bookmark_action">Save bookmark</string>
+    <string name="remove_bookmark_action">Remove bookmark</string>
+    <string name="practical_example_title">Practical example</string>
+    <string name="real_world_application_title">Real-world application</string>
+    <string name="key_takeaway_title">Key takeaway</string>
+
+    <!-- Tech news -->
+    <string name="news_title">Tech news</string>
+    <string name="news_subtitle">Top stories from Hacker News, refreshed daily.</string>
+    <string name="no_news">No tech news yet. Check back soon.</string>
+    <string name="news_meta">%1$s · %2$s · %3$s</string>
+    <plurals name="points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+    <plurals name="comments">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
+    <string name="no_browser_error">No app can open this link.</string>
 </resources>

@@ -9,10 +9,14 @@ export async function resetDatabase(): Promise<void> {
   }
 
   await prisma.dailyContent.deleteMany();
+  await prisma.bookmark.deleteMany();
+  await prisma.techNewsItem.deleteMany();
   await prisma.userChallengeAttempt.deleteMany();
   await prisma.challengeLanguageVersion.deleteMany();
   await prisma.challengeHint.deleteMany();
   await prisma.codingChallenge.deleteMany();
+  await prisma.techInsight.deleteMany();
+  await prisma.techCategory.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.userPreference.deleteMany();
   await prisma.user.deleteMany();

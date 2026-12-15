@@ -1,0 +1,136 @@
+package com.techdaily.app.ui.insights;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.techdaily.app.R;
+import com.techdaily.app.databinding.FragmentInsightListBinding;
+import com.techdaily.app.model.Insight;
+import com.techdaily.app.model.InsightCategory;
+import com.techdaily.app.viewmodel.InsightListViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class InsightListFragment extends Fragment {
+
+    private static final String ARG_INSIGHT_ID = "insightId";
+
+    @Nullable
+    private FragmentInsightListBinding binding;
+    private InsightListViewModel viewModel;
+    private InsightAdapter adapter;
+    private final List<InsightCategory> categories = new ArrayList<>();
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentInsightListBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        viewModel = new ViewModelProvider(this).get(InsightListViewModel.class);
+
+        adapter = new InsightAdapter(this::openInsight);
+        binding.insightList.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.insightList.setAdapter(adapter);
+        binding.bookmarksButton.setOnClickListener(clicked -> NavHostFragment
+                .findNavController(this)
+                .navigate(R.id.action_insightListFragment_to_bookmarkListFragment));
+
+        binding.categorySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View selected, int position, long id) {
+                viewModel.selectCategory(categorySlugAt(position));
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                viewModel.selectCategory(null);
+            }
+        });
+
+        viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
+                binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
+        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
+            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
+            binding.errorText.setText(message);
+        });
+        viewModel.getCategories().observe(getViewLifecycleOwner(), this::renderCategories);
+        viewModel.getInsights().observe(getViewLifecycleOwner(), insights -> {
+            adapter.submitList(insights);
+            binding.emptyText.setVisibility(
+                    insights == null || insights.isEmpty() ? View.VISIBLE : View.GONE);
+        });
+
+        viewModel.load();
+    }
+
+    private void renderCategories(@Nullable List<InsightCategory> loaded) {
+        if (binding == null) {
+            return;
+        }
+        categories.clear();
+        if (loaded != null) {
+            categories.addAll(loaded);
+        }
+
+        List<String> names = new ArrayList<>();
+        names.add(getString(R.string.all_categories));
+        for (InsightCategory category : categories) {
+            names.add(category.getName());
+        }
+
+        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(
+                requireContext(), android.R.layout.simple_spinner_item, names);
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.categorySpinner.setAdapter(spinnerAdapter);
+
+        String selected = viewModel.getSelectedCategorySlug();
+        if (selected != null) {
+            for (int index = 0; index < categories.size(); index++) {
+                if (selected.equals(categories.get(index).getSlug())) {
+                    binding.categorySpinner.setSelection(index + 1, false);
+                    break;
+                }
+            }
+        }
+    }
+
+    @Nullable
+    private String categorySlugAt(int position) {
+        int index = position - 1;
+        if (index < 0 || index >= categories.size()) {
+            return null;
+        }
+        return categories.get(index).getSlug();
+    }
+
+    private void openInsight(@NonNull Insight insight) {
+        Bundle arguments = new Bundle();
+        arguments.putString(ARG_INSIGHT_ID, insight.getId());
+        NavHostFragment.findNavController(this)
+                .navigate(R.id.action_insightListFragment_to_insightDetailFragment, arguments);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+}

@@ -28,6 +28,14 @@ const envSchema = z.object({
     .string()
     .regex(/^\d{2}:\d{2}$/, "Expected HH:MM")
     .default("06:00"),
+
+  // Public Hacker News endpoints used to build the daily tech news feed.
+  HACKER_NEWS_API: z.url().default("https://hacker-news.firebaseio.com/v0/"),
+  ALGOLIA_HACKER_NEWS_API: z.url().default("https://hn.algolia.com/api/v1/"),
+
+  // GitHub REST API used to source the daily tech insight.
+  GITHUB_API_URL: z.url().default("https://api.github.com"),
+  GITHUB_TOKEN: optionalString,
 });
 
 const parsed = envSchema.safeParse(process.env);

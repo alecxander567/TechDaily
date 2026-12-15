@@ -1,15 +1,7 @@
 import type { Request, Response } from "express";
-import { AppError } from "../../shared/errors/app-error";
 import { parsePagination } from "../../shared/utils/pagination";
+import { currentUserId } from "../../shared/utils/request";
 import { challengesService } from "./challenges.service";
-
-function currentUserId(req: Request): string {
-  const userId = req.user?.id;
-  if (!userId) {
-    throw new AppError(401, "UNAUTHORIZED", "Authentication is required");
-  }
-  return userId;
-}
 
 function challengeIdOf(req: Request): string {
   return req.params.challengeId as string;

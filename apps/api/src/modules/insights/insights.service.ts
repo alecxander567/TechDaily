@@ -1,0 +1,35 @@
+import { AppError } from "../../shared/errors/app-error";
+import { toCategoryWithCount, toInsightDetail, toInsightSummary } from "../../shared/types/insight";
+import { paginated, type Pagination } from "../../shared/utils/pagination";
+import { bookmarksRepository } from "../bookmarks/bookmarks.repository";
+import { insightsRepository } from "./insights.repository";
+
+async function requirePublishedInsight(insightId: string) {
+  const insight = await insightsRepository.findPublishedById(insightId);
+  if (!insight) {
+    throw new AppError(404, "NOT_FOUND", "Insight not found");
+  }
+  return insight;
+}
+
+export const insightsService = {
+  async list(pagination: Pagination, categorySlug?: string) {
+    const { items, total } = await insightsRepository.listPublished(pagination, categorySlug);
+    return paginated(items.map(toInsightSummary), total, pagination);
+  },
+
+  async getDetail(insightId: string, userId: string) {
+    const insight = await requirePublishedInsight(insightId);
+    const bookmark = await bookmarksRepository.findByUserAndInsight(userId, insightId);
+    return {
+      ...toInsightDetail(insight),
+      isBookmarked: bookmark !== null,
+      bookmarkId: bookmark?.id ?? null,
+    };
+  },
+
+  async listCategories() {
+    const categories = await insightsRepository.listCategoriesWithPublishedCount();
+    return categories.map(toCategoryWithCount);
+  },
+};

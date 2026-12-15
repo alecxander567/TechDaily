@@ -72,10 +72,10 @@ The exact structure may evolve during Phase 1. See `Architecture.md` for the det
 
 Development is divided into ten phases:
 
-1. **Project Foundation and Architecture** — initialize Android app, backend, local MySQL, Prisma, configuration, and tooling.
-2. **Authentication and User Preferences** — registration, login, profile, and preferences.
-3. **Daily Coding Challenges** — challenge delivery, manual solution editor, saving, hints, and reference solutions.
-4. **Daily Tech Insights** — insight delivery, categories, history, and bookmarks.
+1. **Project Foundation and Architecture** ✅ Complete — initialize Android app, backend, local MySQL, Prisma, configuration, and tooling.
+2. **Authentication and User Preferences** ✅ Complete — registration, login, profile, and preferences.
+3. **Daily Coding Challenges** ✅ Complete — challenge delivery, manual solution editor, saving, hints, and reference solutions.
+4. **Daily Tech Insights** ✅ Complete — insight delivery, categories, history, bookmarks, Hacker News feed, and GitHub-sourced dynamic insights.
 5. **Daily Knowledge Quizzes** — quiz delivery, answer submission, scoring, and explanations.
 6. **Learning Progress and Activity History** — streaks, activity records, and summaries.
 7. **AI Content Generation** — provider integration, structured prompts, validation, and admin review workflow.
@@ -259,6 +259,10 @@ Never commit database connection strings or production credentials.
 | `GEMINI_API_KEY` | Server-side Gemini key |
 | `CONTENT_TIMEZONE` | Daily publishing timezone |
 | `CONTENT_PUBLISH_TIME` | Daily publishing time |
+| `HACKER_NEWS_API` | Hacker News Firebase API base URL for the daily news feed |
+| `ALGOLIA_HACKER_NEWS_API` | Algolia Hacker News search API base URL for the daily news feed |
+| `GITHUB_API_URL` | GitHub REST API base URL for the daily insight |
+| `GITHUB_TOKEN` | GitHub token used to fetch the daily insight repository; empty disables generation |
 
 ### Android
 
@@ -330,7 +334,7 @@ Not included initially:
 
 ## Current Project Status
 
-**Status:** Phases 1–3 complete (project foundation; authentication and user preferences; daily coding challenges).
+**Status:** Phases 1–4 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks).
 
 Phase 2 includes:
 
@@ -348,7 +352,17 @@ Phase 3 includes:
 - Android challenge browser, manual solution editor, hints/solution reveal, and attempt history screens.
 - Backend integration tests for publishing visibility, ownership isolation, completion, and daily content.
 
-**Next milestone:** Phase 4 — Daily Tech Insights.
+Phase 4 includes:
+
+- Tech category, insight, and bookmark data models.
+- Insight list/detail APIs with category filtering, category listing, and daily insight delivery.
+- Idempotent bookmark add, listing, and removal with per-user ownership checks.
+- Android insight browser with category filter, reader screen with bookmark toggle, bookmarks screen, and today's insight on Home.
+- Backend integration tests for publishing visibility, category counts, bookmark isolation, and daily content.
+- Daily tech news feed from Hacker News (Firebase + Algolia APIs), cached per day with article thumbnails and shown directly on Home.
+- Dynamic daily insight sourced from GitHub: a rotating popular repository and its README are turned into a validated lesson and stored once per content date.
+
+**Next milestone:** Phase 5 — Daily Knowledge Quizzes.
 
 ## License
 

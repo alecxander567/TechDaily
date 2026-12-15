@@ -2,6 +2,7 @@ package com.techdaily.app.data.remote;
 
 import retrofit2.Call;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
@@ -70,4 +71,28 @@ public interface ApiService {
     @GET("challenges/attempts")
     Call<ApiDtos.AttemptHistoryResponse> getAttemptHistory(@Query("page") int page,
                                                           @Query("limit") int limit);
+
+    @GET("insights")
+    Call<ApiDtos.InsightListResponse> getInsights(@Query("page") int page,
+                                                 @Query("limit") int limit,
+                                                 @Query("category") String category);
+
+    @GET("insights/categories")
+    Call<ApiDtos.CategoriesResponse> getInsightCategories();
+
+    @GET("insights/{insightId}")
+    Call<ApiDtos.InsightDetailResponse> getInsight(@Path("insightId") String insightId);
+
+    @GET("bookmarks")
+    Call<ApiDtos.BookmarkListResponse> getBookmarks(@Query("page") int page,
+                                                   @Query("limit") int limit);
+
+    @POST("bookmarks")
+    Call<ApiDtos.BookmarkResponse> addBookmark(@Body ApiDtos.CreateBookmarkRequest request);
+
+    @DELETE("bookmarks/{bookmarkId}")
+    Call<Void> removeBookmark(@Path("bookmarkId") String bookmarkId);
+
+    @GET("news/today")
+    Call<ApiDtos.NewsListResponse> getTodayNews();
 }

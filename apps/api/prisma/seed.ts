@@ -129,6 +129,34 @@ const challenges: SeedChallenge[] = [
   },
 ];
 
+const categories = [
+  {
+    name: "Web Development",
+    slug: "web-development",
+    description: "How browsers, HTTP, and web APIs fit together.",
+  },
+  {
+    name: "Databases",
+    slug: "databases",
+    description: "Data modeling, SQL, and storage systems.",
+  },
+  {
+    name: "Software Engineering",
+    slug: "software-engineering",
+    description: "Practices for building reliable software.",
+  },
+  {
+    name: "AI & Machine Learning",
+    slug: "ai-machine-learning",
+    description: "How modern AI systems work and where they help.",
+  },
+  {
+    name: "Computer Science",
+    slug: "computer-science",
+    description: "Core concepts behind computing.",
+  },
+];
+
 async function main(): Promise<void> {
   for (const language of languages) {
     await prisma.programmingLanguage.upsert({
@@ -138,6 +166,15 @@ async function main(): Promise<void> {
     });
   }
   console.log(`Seeded ${languages.length} programming languages.`);
+
+  for (const category of categories) {
+    await prisma.techCategory.upsert({
+      where: { slug: category.slug },
+      update: { name: category.name, description: category.description },
+      create: category,
+    });
+  }
+  console.log(`Seeded ${categories.length} tech categories.`);
 
   const languageRows = await prisma.programmingLanguage.findMany();
   const languageIdBySlug = new Map(languageRows.map((row) => [row.slug, row.id]));

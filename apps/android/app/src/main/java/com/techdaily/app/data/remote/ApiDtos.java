@@ -153,6 +153,7 @@ public final class ApiDtos {
         public String date;
         public String timezonePolicy;
         public Challenge challenge;
+        public Insight insight;
     }
 
     public static final class DailyContentResponse {
@@ -178,6 +179,85 @@ public final class ApiDtos {
 
     public static final class AttemptHistoryResponse {
         public List<Attempt> items;
+    }
+
+    public static final class InsightCategory {
+        public String id;
+        public String name;
+        public String slug;
+        public Integer insightsCount;
+    }
+
+    public static final class Insight {
+        public String id;
+        public String title;
+        public InsightCategory category;
+        public String introduction;
+        public String body;
+        public String practicalExample;
+        public String realWorldApplication;
+        public String keyTakeaway;
+        public Integer estimatedReadMinutes;
+        public String publishedAt;
+        public Boolean isBookmarked;
+        public String bookmarkId;
+    }
+
+    public static final class InsightListResponse {
+        public List<Insight> items;
+    }
+
+    public static final class InsightDetailResponse {
+        public Insight insight;
+    }
+
+    public static final class CategoriesResponse {
+        public List<InsightCategory> categories;
+    }
+
+    public static final class Bookmark {
+        public String id;
+        public String targetType;
+        public String targetId;
+        public String createdAt;
+        public Insight insight;
+    }
+
+    public static final class BookmarkListResponse {
+        public List<Bookmark> items;
+    }
+
+    public static final class BookmarkResponse {
+        public Bookmark bookmark;
+    }
+
+    public static final class CreateBookmarkRequest {
+        public String targetType;
+        public String targetId;
+    }
+
+    public static final class NewsItem {
+        public String id;
+        public Integer hnId;
+        public Integer rank;
+        public String title;
+        public String url;
+        public String imageUrl;
+        public String author;
+        public Integer score;
+        public Integer commentsCount;
+        public String storyTime;
+        public String discussionUrl;
+    }
+
+    public static final class NewsList {
+        public String date;
+        public String timezonePolicy;
+        public List<NewsItem> items;
+    }
+
+    public static final class NewsListResponse {
+        public NewsList news;
     }
 
     public static final class SaveAttemptRequest {

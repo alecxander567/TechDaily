@@ -1,12 +1,17 @@
 package com.techdaily.app.data.repository;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.techdaily.app.data.remote.ApiDtos;
+import com.techdaily.app.model.Bookmark;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
+import com.techdaily.app.model.DailyContent;
+import com.techdaily.app.model.Insight;
+import com.techdaily.app.model.NewsItem;
 
 import org.junit.Test;
 
@@ -93,5 +98,122 @@ public class MappersTest {
         assertTrue(challenges.isEmpty());
         assertTrue(Mappers.toHints(null).isEmpty());
         assertTrue(Mappers.toAttempts(null).isEmpty());
+        assertTrue(Mappers.toInsights(null).isEmpty());
+        assertTrue(Mappers.toCategories(null).isEmpty());
+        assertTrue(Mappers.toBookmarks(null).isEmpty());
+        assertTrue(Mappers.toNewsItems(null).isEmpty());
+    }
+
+    @Test
+    public void mapsInsightWithCategoryAndBookmark() {
+        ApiDtos.InsightCategory category = new ApiDtos.InsightCategory();
+        category.id = "cat-1";
+        category.name = "Databases";
+        category.slug = "databases";
+
+        ApiDtos.Insight dto = new ApiDtos.Insight();
+        dto.id = "insight-1";
+        dto.title = "Indexes";
+        dto.category = category;
+        dto.introduction = "Intro";
+        dto.body = "Body";
+        dto.practicalExample = "Example";
+        dto.realWorldApplication = "Application";
+        dto.keyTakeaway = "Takeaway";
+        dto.estimatedReadMinutes = 4;
+        dto.bookmarkId = "bookmark-1";
+
+        Insight insight = Mappers.toInsight(dto);
+
+        assertEquals("insight-1", insight.getId());
+        assertEquals("Databases", insight.getCategory().getName());
+        assertEquals("Body", insight.getBody());
+        assertEquals(4, insight.getEstimatedReadMinutes());
+        assertTrue(insight.isBookmarked());
+    }
+
+    @Test
+    public void toleratesMissingInsightFields() {
+        Insight insight = Mappers.toInsight(null);
+
+        assertNotNull(insight);
+        assertEquals(0, insight.getEstimatedReadMinutes());
+        assertFalse(insight.isBookmarked());
+    }
+
+    @Test
+    public void mapsBookmarkWithInsightSummary() {
+        ApiDtos.Insight insight = new ApiDtos.Insight();
+        insight.id = "insight-1";
+        insight.title = "Indexes";
+
+        ApiDtos.Bookmark dto = new ApiDtos.Bookmark();
+        dto.id = "bookmark-1";
+        dto.targetType = Bookmark.TARGET_INSIGHT;
+        dto.targetId = "insight-1";
+        dto.insight = insight;
+
+        Bookmark bookmark = Mappers.toBookmark(dto);
+
+        assertEquals("bookmark-1", bookmark.getId());
+        assertEquals(Bookmark.TARGET_INSIGHT, bookmark.getTargetType());
+        assertEquals("Indexes", bookmark.getInsight().getTitle());
+    }
+
+    @Test
+    public void mapsDailyContentWithChallengeAndInsight() {
+        ApiDtos.Challenge challenge = new ApiDtos.Challenge();
+        challenge.id = "challenge-1";
+        challenge.title = "Two Sum";
+
+        ApiDtos.Insight insight = new ApiDtos.Insight();
+        insight.id = "insight-1";
+        insight.title = "Indexes";
+
+        ApiDtos.DailyContent dto = new ApiDtos.DailyContent();
+        dto.date = "2026-12-15";
+        dto.timezonePolicy = "Asia/Manila";
+        dto.challenge = challenge;
+        dto.insight = insight;
+
+        DailyContent content = Mappers.toDailyContent(dto);
+
+        assertEquals("2026-12-15", content.getDate());
+        assertNotNull(content.getChallenge());
+        assertEquals("Two Sum", content.getChallenge().getTitle());
+        assertNotNull(content.getInsight());
+        assertEquals("Indexes", content.getInsight().getTitle());
+    }
+
+    @Test
+    public void mapsNewsItemAndFallsBackToTheDiscussionLink() {
+        ApiDtos.NewsItem dto = new ApiDtos.NewsItem();
+        dto.id = "news-1";
+        dto.hnId = 7;
+        dto.rank = 1;
+        dto.title = "A story";
+        dto.author = "alice";
+        dto.score = 42;
+        dto.commentsCount = 5;
+        dto.imageUrl = "https://cdn.example.com/story.png";
+        dto.discussionUrl = "https://news.ycombinator.com/item?id=7";
+
+        NewsItem item = Mappers.toNewsItem(dto);
+
+        assertEquals("A story", item.getTitle());
+        assertEquals(42, item.getScore());
+        assertEquals(5, item.getCommentsCount());
+        assertEquals("https://cdn.example.com/story.png", item.getImageUrl());
+        assertEquals("https://news.ycombinator.com/item?id=7", item.getBestLink());
+    }
+
+    @Test
+    public void prefersTheArticleLinkOverTheDiscussion() {
+        ApiDtos.NewsItem dto = new ApiDtos.NewsItem();
+        dto.title = "A story";
+        dto.url = "https://example.com/article";
+        dto.discussionUrl = "https://news.ycombinator.com/item?id=7";
+
+        assertEquals("https://example.com/article", Mappers.toNewsItem(dto).getBestLink());
     }
 }
