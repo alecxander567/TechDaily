@@ -13,6 +13,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentBookmarkListBinding;
 import com.techdaily.app.model.Bookmark;
 import com.techdaily.app.viewmodel.BookmarksViewModel;
@@ -55,10 +56,8 @@ public class BookmarkListFragment extends Fragment {
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getBookmarks().observe(getViewLifecycleOwner(), bookmarks -> {
             adapter.submitList(bookmarks);
             binding.emptyText.setVisibility(

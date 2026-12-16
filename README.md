@@ -45,7 +45,7 @@ TechDaily is not a course platform, coding competition, or certification applica
 | Local development database | MySQL |
 | Production database | Neon PostgreSQL |
 | Runtime validation | Zod |
-| AI integration | Gemini initially, behind a provider adapter |
+| AI integration | OpenRouter behind a provider adapter |
 | API style | REST |
 | Testing | Jest or Vitest + Supertest (backend); JUnit, Mockito, Espresso (Android) |
 | Version control | Git and GitHub |
@@ -76,7 +76,7 @@ Development is divided into ten phases:
 2. **Authentication and User Preferences** ✅ Complete — registration, login, profile, and preferences.
 3. **Daily Coding Challenges** ✅ Complete — challenge delivery, manual solution editor, saving, hints, and reference solutions.
 4. **Daily Tech Insights** ✅ Complete — insight delivery, categories, history, bookmarks, Hacker News feed, and GitHub-sourced dynamic insights.
-5. **Daily Knowledge Quizzes** — quiz delivery, answer submission, scoring, and explanations.
+5. **Daily Knowledge Quizzes** 🚧 Implemented, pending device verification — AI-generated quizzes, answer submission, scoring, and explanations.
 6. **Learning Progress and Activity History** — streaks, activity records, and summaries.
 7. **AI Content Generation** — provider integration, structured prompts, validation, and admin review workflow.
 8. **Scheduling, Publishing, and Reminders** — scheduled generation, reliable publishing, and reminders.
@@ -137,8 +137,10 @@ JWT_REFRESH_SECRET=replace_with_a_different_long_random_secret
 ACCESS_TOKEN_TTL=15m
 REFRESH_TOKEN_TTL=7d
 
-AI_PROVIDER=gemini
-GEMINI_API_KEY=
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY=
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_MODEL=openrouter/auto
 CONTENT_TIMEZONE=Asia/Manila
 CONTENT_PUBLISH_TIME=06:00
 ```
@@ -255,8 +257,11 @@ Never commit database connection strings or production credentials.
 | `JWT_REFRESH_SECRET` | Refresh-token signing secret |
 | `ACCESS_TOKEN_TTL` | Access-token lifetime |
 | `REFRESH_TOKEN_TTL` | Refresh-token lifetime |
-| `AI_PROVIDER` | Selected AI adapter |
-| `GEMINI_API_KEY` | Server-side Gemini key |
+| `AI_PROVIDER` | Selected AI adapter (`openrouter` is integrated; `gemini` is reserved) |
+| `OPENROUTER_API_KEY` | Server-side OpenRouter key used to generate quizzes |
+| `OPENROUTER_BASE_URL` | OpenRouter API base URL (defaults to `https://openrouter.ai/api/v1`) |
+| `OPENROUTER_MODEL` | OpenRouter model id (defaults to `openrouter/auto`) |
+| `GEMINI_API_KEY` | Reserved for a future Gemini adapter |
 | `CONTENT_TIMEZONE` | Daily publishing timezone |
 | `CONTENT_PUBLISH_TIME` | Daily publishing time |
 | `HACKER_NEWS_API` | Hacker News Firebase API base URL for the daily news feed |

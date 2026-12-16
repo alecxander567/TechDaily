@@ -268,4 +268,65 @@ public final class ApiDtos {
     public static final class CompleteChallengeRequest {
         public String languageId;
     }
+
+    public static final class QuizOption {
+        public String id;
+        public String optionText;
+        public Integer sortOrder;
+        public Boolean isCorrect;
+    }
+
+    public static final class QuizQuestion {
+        public String id;
+        public String questionText;
+        public Integer sortOrder;
+        public List<QuizOption> options;
+    }
+
+    public static final class QuizAttempt {
+        public String id;
+        public String insightId;
+        public Integer score;
+        public Integer totalQuestions;
+        public String startedAt;
+        public String submittedAt;
+        public List<QuizQuestion> questions;
+    }
+
+    public static final class QuizQuestionResult {
+        public String questionId;
+        public String questionText;
+        public String explanation;
+        public String selectedOptionId;
+        public String correctOptionId;
+        public Boolean isCorrect;
+        public List<QuizOption> options;
+    }
+
+    public static final class QuizResult {
+        public String id;
+        public String insightId;
+        public Integer score;
+        public Integer totalQuestions;
+        public String startedAt;
+        public String submittedAt;
+        public List<QuizQuestionResult> questions;
+    }
+
+    public static final class QuizAttemptResponse {
+        public QuizAttempt attempt;
+    }
+
+    public static final class QuizResultResponse {
+        public QuizResult result;
+    }
+
+    public static final class QuizResponseItem {
+        public String questionId;
+        public String selectedOptionId;
+    }
+
+    public static final class SubmitQuizRequest {
+        public List<QuizResponseItem> responses;
+    }
 }

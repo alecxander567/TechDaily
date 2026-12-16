@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentChallengeDetailBinding;
 import com.techdaily.app.databinding.ItemHintBinding;
 import com.techdaily.app.model.Challenge;
@@ -88,14 +89,10 @@ public class ChallengeDetailFragment extends Fragment {
             binding.completeButton.setEnabled(!isSaving);
             binding.starterCodeButton.setEnabled(!isSaving && !versions.isEmpty());
         });
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
-        viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
-            binding.messageText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.messageText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
+        viewModel.getMessage().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getChallenge().observe(getViewLifecycleOwner(), this::renderChallenge);
         viewModel.getRevealedHints().observe(getViewLifecycleOwner(), this::renderHints);
         viewModel.getRemainingHints().observe(getViewLifecycleOwner(), remaining -> {

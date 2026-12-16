@@ -48,6 +48,13 @@
             android:layout_marginTop="12dp"
             android:text="@string/save_bookmark_action" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/quizButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/start_quiz_action" />
+
         <TextView
             android:id="@+id/insightIntroduction"
             android:layout_width="match_parent"

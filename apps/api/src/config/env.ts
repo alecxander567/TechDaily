@@ -21,8 +21,13 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL: z.string().default("7d"),
 
-  AI_PROVIDER: z.enum(["gemini"]).default("gemini"),
+  // AI provider used for generated content. OpenRouter is integrated; the
+  // Gemini adapter is reserved for a future provider implementation.
+  AI_PROVIDER: z.enum(["gemini", "openrouter"]).default("openrouter"),
   GEMINI_API_KEY: optionalString,
+  OPENROUTER_API_KEY: optionalString,
+  OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
+  OPENROUTER_MODEL: z.string().min(1).default("openrouter/auto"),
   CONTENT_TIMEZONE: z.string().default("Asia/Manila"),
   CONTENT_PUBLISH_TIME: z
     .string()

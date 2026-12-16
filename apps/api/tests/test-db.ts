@@ -11,6 +11,9 @@ export async function resetDatabase(): Promise<void> {
   await prisma.dailyContent.deleteMany();
   await prisma.bookmark.deleteMany();
   await prisma.techNewsItem.deleteMany();
+  await prisma.quizResponse.deleteMany();
+  await prisma.quizAttempt.deleteMany();
+  await prisma.quizQuestion.deleteMany();
   await prisma.userChallengeAttempt.deleteMany();
   await prisma.challengeLanguageVersion.deleteMany();
   await prisma.challengeHint.deleteMany();

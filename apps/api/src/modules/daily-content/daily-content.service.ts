@@ -2,6 +2,7 @@ import { env } from "../../config/env";
 import { toChallengeDetail } from "../../shared/types/challenge";
 import { toInsightDetail } from "../../shared/types/insight";
 import { calendarDateToUtc, dateInTimeZone } from "../../shared/utils/date";
+import { challengeGenerationService } from "../challenges/challenge-generation.service";
 import { insightGenerationService } from "../insights/insight-generation.service";
 import { dailyContentRepository } from "./daily-content.repository";
 
@@ -15,6 +16,19 @@ export const dailyContentService = {
     const date = dateInTimeZone(env.CONTENT_TIMEZONE);
     const contentDate = calendarDateToUtc(date);
     const content = await dailyContentRepository.findPublishedByDate(contentDate);
+
+    let challenge = content?.challenge ?? null;
+    if (!challenge) {
+      try {
+        challenge = await challengeGenerationService.ensureForDate(contentDate);
+      } catch (error) {
+        // The rest of today's content must still load if generation fails.
+        console.warn(
+          "Could not generate today's challenge:",
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
 
     let insight = content?.insight ?? null;
     if (!insight) {
@@ -33,9 +47,7 @@ export const dailyContentService = {
       date,
       timezonePolicy: content?.timezonePolicy ?? env.CONTENT_TIMEZONE,
       challenge:
-        content?.challenge && content.challenge.status === "PUBLISHED"
-          ? toChallengeDetail(content.challenge)
-          : null,
+        challenge && challenge.status === "PUBLISHED" ? toChallengeDetail(challenge) : null,
       insight: insight && insight.status === "PUBLISHED" ? toInsightDetail(insight) : null,
     };
   },

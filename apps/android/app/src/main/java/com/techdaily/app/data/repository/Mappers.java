@@ -14,6 +14,11 @@ import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.InsightCategory;
 import com.techdaily.app.model.NewsItem;
 import com.techdaily.app.model.ProgrammingLanguage;
+import com.techdaily.app.model.QuizAttempt;
+import com.techdaily.app.model.QuizOption;
+import com.techdaily.app.model.QuizQuestion;
+import com.techdaily.app.model.QuizQuestionResult;
+import com.techdaily.app.model.QuizResult;
 import com.techdaily.app.model.User;
 import com.techdaily.app.model.UserPreferences;
 
@@ -281,6 +286,109 @@ final class Mappers {
             }
         }
         return result;
+    }
+
+    @NonNull
+    static QuizAttempt toQuizAttempt(@Nullable ApiDtos.QuizAttempt dto) {
+        if (dto == null) {
+            return new QuizAttempt("", "", 0, 0, null, null, Collections.emptyList());
+        }
+        return new QuizAttempt(
+                valueOrEmpty(dto.id),
+                valueOrEmpty(dto.insightId),
+                dto.score != null ? dto.score : 0,
+                dto.totalQuestions != null ? dto.totalQuestions : 0,
+                dto.startedAt,
+                dto.submittedAt,
+                toQuizQuestions(dto.questions));
+    }
+
+    @NonNull
+    static QuizResult toQuizResult(@Nullable ApiDtos.QuizResult dto) {
+        if (dto == null) {
+            return new QuizResult("", "", 0, 0, null, Collections.emptyList());
+        }
+        return new QuizResult(
+                valueOrEmpty(dto.id),
+                valueOrEmpty(dto.insightId),
+                dto.score != null ? dto.score : 0,
+                dto.totalQuestions != null ? dto.totalQuestions : 0,
+                dto.submittedAt,
+                toQuizQuestionResults(dto.questions));
+    }
+
+    @NonNull
+    static List<QuizQuestion> toQuizQuestions(@Nullable List<ApiDtos.QuizQuestion> questions) {
+        List<QuizQuestion> result = new ArrayList<>();
+        if (questions != null) {
+            for (ApiDtos.QuizQuestion question : questions) {
+                result.add(toQuizQuestion(question));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static QuizQuestion toQuizQuestion(@Nullable ApiDtos.QuizQuestion dto) {
+        if (dto == null) {
+            return new QuizQuestion("", "", 0, Collections.emptyList());
+        }
+        return new QuizQuestion(
+                valueOrEmpty(dto.id),
+                valueOrEmpty(dto.questionText),
+                dto.sortOrder != null ? dto.sortOrder : 0,
+                toQuizOptions(dto.options));
+    }
+
+    @NonNull
+    static List<QuizOption> toQuizOptions(@Nullable List<ApiDtos.QuizOption> options) {
+        List<QuizOption> result = new ArrayList<>();
+        if (options != null) {
+            for (ApiDtos.QuizOption option : options) {
+                result.add(toQuizOption(option));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static QuizOption toQuizOption(@Nullable ApiDtos.QuizOption dto) {
+        if (dto == null) {
+            return new QuizOption("", "", 0, false);
+        }
+        return new QuizOption(
+                valueOrEmpty(dto.id),
+                valueOrEmpty(dto.optionText),
+                dto.sortOrder != null ? dto.sortOrder : 0,
+                Boolean.TRUE.equals(dto.isCorrect));
+    }
+
+    @NonNull
+    static List<QuizQuestionResult> toQuizQuestionResults(
+            @Nullable List<ApiDtos.QuizQuestionResult> questions) {
+        List<QuizQuestionResult> result = new ArrayList<>();
+        if (questions != null) {
+            for (ApiDtos.QuizQuestionResult question : questions) {
+                result.add(toQuizQuestionResult(question));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
+    static QuizQuestionResult toQuizQuestionResult(@Nullable ApiDtos.QuizQuestionResult dto) {
+        if (dto == null) {
+            return new QuizQuestionResult("", "", "", null, null, false,
+                    Collections.emptyList());
+        }
+        return new QuizQuestionResult(
+                valueOrEmpty(dto.questionId),
+                valueOrEmpty(dto.questionText),
+                valueOrEmpty(dto.explanation),
+                dto.selectedOptionId,
+                dto.correctOptionId,
+                Boolean.TRUE.equals(dto.isCorrect),
+                toQuizOptions(dto.options));
     }
 
     @NonNull

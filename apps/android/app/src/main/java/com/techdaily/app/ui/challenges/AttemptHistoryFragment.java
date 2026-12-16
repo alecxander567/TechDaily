@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.techdaily.app.databinding.FragmentAttemptHistoryBinding;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.viewmodel.AttemptHistoryViewModel;
 
 public class AttemptHistoryFragment extends Fragment {
@@ -39,10 +40,8 @@ public class AttemptHistoryFragment extends Fragment {
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getAttempts().observe(getViewLifecycleOwner(), attempts -> {
             adapter.submitList(attempts);
             binding.emptyText.setVisibility(

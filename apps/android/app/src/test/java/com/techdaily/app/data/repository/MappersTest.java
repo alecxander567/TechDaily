@@ -12,6 +12,9 @@ import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.DailyContent;
 import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
+import com.techdaily.app.model.QuizAttempt;
+import com.techdaily.app.model.QuizQuestionResult;
+import com.techdaily.app.model.QuizResult;
 
 import org.junit.Test;
 
@@ -102,6 +105,80 @@ public class MappersTest {
         assertTrue(Mappers.toCategories(null).isEmpty());
         assertTrue(Mappers.toBookmarks(null).isEmpty());
         assertTrue(Mappers.toNewsItems(null).isEmpty());
+        assertTrue(Mappers.toQuizQuestions(null).isEmpty());
+        assertTrue(Mappers.toQuizOptions(null).isEmpty());
+        assertTrue(Mappers.toQuizQuestionResults(null).isEmpty());
+    }
+
+    @Test
+    public void mapsQuizAttemptWithQuestionsAndOptions() {
+        ApiDtos.QuizOption option = new ApiDtos.QuizOption();
+        option.id = "option-1";
+        option.optionText = "A hash map";
+        option.sortOrder = 1;
+
+        ApiDtos.QuizQuestion question = new ApiDtos.QuizQuestion();
+        question.id = "question-1";
+        question.questionText = "Which structure gives O(1) lookups?";
+        question.sortOrder = 1;
+        question.options = Collections.singletonList(option);
+
+        ApiDtos.QuizAttempt dto = new ApiDtos.QuizAttempt();
+        dto.id = "attempt-1";
+        dto.insightId = "insight-1";
+        dto.totalQuestions = 1;
+        dto.questions = Collections.singletonList(question);
+
+        QuizAttempt attempt = Mappers.toQuizAttempt(dto);
+
+        assertEquals("attempt-1", attempt.getId());
+        assertEquals(1, attempt.getTotalQuestions());
+        assertEquals(1, attempt.getQuestions().size());
+        assertEquals("Which structure gives O(1) lookups?",
+                attempt.getQuestions().get(0).getQuestionText());
+        assertEquals("A hash map", attempt.getQuestions().get(0).getOptions().get(0)
+                .getOptionText());
+        assertFalse(attempt.isSubmitted());
+    }
+
+    @Test
+    public void mapsQuizResultWithAnswerKeysAndExplanations() {
+        ApiDtos.QuizOption correct = new ApiDtos.QuizOption();
+        correct.id = "option-1";
+        correct.optionText = "A hash map";
+        correct.isCorrect = true;
+
+        ApiDtos.QuizOption wrong = new ApiDtos.QuizOption();
+        wrong.id = "option-2";
+        wrong.optionText = "A linked list";
+        wrong.isCorrect = false;
+
+        ApiDtos.QuizQuestionResult question = new ApiDtos.QuizQuestionResult();
+        question.questionId = "question-1";
+        question.questionText = "Which structure gives O(1) lookups?";
+        question.explanation = "Hash maps index by key.";
+        question.selectedOptionId = "option-2";
+        question.correctOptionId = "option-1";
+        question.isCorrect = false;
+        question.options = List.of(correct, wrong);
+
+        ApiDtos.QuizResult dto = new ApiDtos.QuizResult();
+        dto.id = "attempt-1";
+        dto.insightId = "insight-1";
+        dto.score = 0;
+        dto.totalQuestions = 1;
+        dto.submittedAt = "2026-12-16T10:00:00.000Z";
+        dto.questions = Collections.singletonList(question);
+
+        QuizResult result = Mappers.toQuizResult(dto);
+
+        assertEquals(0, result.getScore());
+        assertEquals(1, result.getQuestions().size());
+        QuizQuestionResult mapped = result.getQuestions().get(0);
+        assertFalse(mapped.isCorrect());
+        assertEquals("A hash map", mapped.getCorrectOptionText());
+        assertEquals("A linked list", mapped.getSelectedOptionText());
+        assertEquals("Hash maps index by key.", mapped.getExplanation());
     }
 
     @Test

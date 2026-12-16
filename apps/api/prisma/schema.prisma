@@ -75,6 +75,7 @@ model User {
   refreshTokens     RefreshToken[]
   challengeAttempts UserChallengeAttempt[]
   bookmarks         Bookmark[]
+  quizAttempts      QuizAttempt[]
 
   @@map("users")
 }
@@ -137,6 +138,8 @@ model CodingChallenge {
   examples          String              @db.Text
   referenceSolution String              @map("reference_solution") @db.Text
   status            ChallengeStatus     @default(DRAFT)
+  // Provenance for AI-generated challenges, for example ai-daily:2026-12-16.
+  sourceKey         String?             @unique @map("source_key")
   publishedAt       DateTime?           @map("published_at")
   createdAt         DateTime            @default(now()) @map("created_at")
   updatedAt         DateTime            @updatedAt @map("updated_at")
@@ -249,9 +252,11 @@ model TechInsight {
   createdAt            DateTime      @default(now()) @map("created_at")
   updatedAt            DateTime      @updatedAt @map("updated_at")
 
-  category      TechCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category      TechCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   bookmarks     Bookmark[]
   dailyContents DailyContent[]
+  quizQuestions QuizQuestion[]
+  quizAttempts  QuizAttempt[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -294,4 +299,73 @@ model TechNewsItem {
   @@unique([contentDate, hnId])
   @@index([contentDate, rank])
   @@map("tech_news_items")
+}
+
+// Quiz questions are generated from a published insight and stored once so
+// every user sees the same quiz. Answer keys never leave the server before a
+// user submits their attempt.
+model QuizQuestion {
+  id           String   @id @default(uuid())
+  insightId    String   @map("insight_id")
+  questionText String   @map("question_text") @db.Text
+  explanation  String   @db.Text
+  sortOrder    Int      @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  insight   TechInsight    @relation(fields: [insightId], references: [id], onDelete: Cascade)
+  options   QuizOption[]
+  responses QuizResponse[]
+
+  @@unique([insightId, sortOrder])
+  @@index([insightId])
+  @@map("quiz_questions")
+}
+
+model QuizOption {
+  id         String  @id @default(uuid())
+  questionId String  @map("question_id")
+  optionText String  @map("option_text") @db.Text
+  isCorrect  Boolean @map("is_correct")
+  sortOrder  Int     @map("sort_order")
+
+  question  QuizQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  responses QuizResponse[]
+
+  @@unique([questionId, sortOrder])
+  @@map("quiz_options")
+}
+
+// Attempts are kept after submission so quiz history and retries survive.
+// Only one unsubmitted attempt per user and insight is reused at a time.
+model QuizAttempt {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  insightId      String    @map("insight_id")
+  score          Int       @default(0)
+  totalQuestions Int       @map("total_questions")
+  startedAt      DateTime  @default(now()) @map("started_at")
+  submittedAt    DateTime? @map("submitted_at")
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  insight   TechInsight    @relation(fields: [insightId], references: [id], onDelete: Cascade)
+  responses QuizResponse[]
+
+  @@index([userId, insightId, submittedAt])
+  @@map("quiz_attempts")
+}
+
+model QuizResponse {
+  id               String  @id @default(uuid())
+  quizAttemptId    String  @map("quiz_attempt_id")
+  questionId       String  @map("question_id")
+  selectedOptionId String  @map("selected_option_id")
+  isCorrect        Boolean @map("is_correct")
+
+  attempt        QuizAttempt  @relation(fields: [quizAttemptId], references: [id], onDelete: Cascade)
+  question       QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption QuizOption   @relation(fields: [selectedOptionId], references: [id], onDelete: Restrict)
+
+  @@unique([quizAttemptId, questionId])
+  @@index([questionId])
+  @@map("quiz_responses")
 }

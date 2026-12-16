@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentPreferencesBinding;
 import com.techdaily.app.model.ProgrammingLanguage;
 import com.techdaily.app.model.UserPreferences;
@@ -71,10 +72,8 @@ public class PreferencesFragment extends Fragment {
             binding.progress.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             binding.saveButton.setEnabled(!isLoading);
         });
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             binding.messageText.setVisibility(message != null ? View.VISIBLE : View.GONE);
             binding.messageText.setText(message);

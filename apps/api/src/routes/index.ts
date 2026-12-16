@@ -7,6 +7,7 @@ import { insightsRouter } from "../modules/insights/insights.routes";
 import { newsRouter } from "../modules/news/news.routes";
 import { preferencesRouter } from "../modules/preferences/preferences.routes";
 import { programmingLanguagesRouter } from "../modules/programming-languages/programming-languages.routes";
+import { insightQuizRouter, quizAttemptsRouter } from "../modules/quizzes/quizzes.routes";
 import { usersRouter } from "../modules/users/users.routes";
 
 // Feature routers (auth, users, challenges, insights, quizzes, progress,
@@ -19,6 +20,8 @@ apiRouter.use("/users", usersRouter);
 apiRouter.use("/programming-languages", programmingLanguagesRouter);
 apiRouter.use("/challenges", challengesRouter);
 apiRouter.use("/insights", insightsRouter);
+apiRouter.use("/insights", insightQuizRouter);
+apiRouter.use("/quiz-attempts", quizAttemptsRouter);
 apiRouter.use("/bookmarks", bookmarksRouter);
 apiRouter.use("/news", newsRouter);
 apiRouter.use("/daily-content", dailyContentRouter);

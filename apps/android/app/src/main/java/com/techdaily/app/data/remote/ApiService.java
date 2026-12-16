@@ -95,4 +95,11 @@ public interface ApiService {
 
     @GET("news/today")
     Call<ApiDtos.NewsListResponse> getTodayNews();
+
+    @POST("insights/{insightId}/quiz-attempts")
+    Call<ApiDtos.QuizAttemptResponse> startQuizAttempt(@Path("insightId") String insightId);
+
+    @POST("quiz-attempts/{attemptId}/submit")
+    Call<ApiDtos.QuizResultResponse> submitQuizAttempt(@Path("attemptId") String attemptId,
+                                                      @Body ApiDtos.SubmitQuizRequest request);
 }

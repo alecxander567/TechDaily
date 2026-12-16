@@ -115,7 +115,20 @@
     <fragment
         android:id="@+id/insightDetailFragment"
         android:name="com.techdaily.app.ui.insights.InsightDetailFragment"
-        android:label="@string/insights_title" />
+        android:label="@string/insights_title">
+        <action
+            android:id="@+id/action_insightDetailFragment_to_quizFragment"
+            app:destination="@id/quizFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/quizFragment"
+        android:name="com.techdaily.app.ui.quizzes.QuizFragment"
+        android:label="@string/quiz_title">
+        <argument
+            android:name="insightId"
+            app:argType="string" />
+    </fragment>
 
     <fragment
         android:id="@+id/bookmarkListFragment"

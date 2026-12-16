@@ -89,4 +89,63 @@ export const challengesRepository = {
     ]);
     return { items, total };
   },
+
+  findBySourceKey(sourceKey: string) {
+    return prisma.codingChallenge.findUnique({
+      where: { sourceKey },
+      include: challengeDetailInclude,
+    });
+  },
+
+  listActiveLanguages() {
+    return prisma.programmingLanguage.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+    });
+  },
+
+  listRecentTitles(limit: number) {
+    return prisma.codingChallenge.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: { title: true },
+    });
+  },
+
+  /** Saves one generated challenge with its hints and language versions. */
+  createGenerated(input: {
+    sourceKey: string;
+    title: string;
+    description: string;
+    difficulty: "EASY" | "MEDIUM" | "HARD";
+    category: string;
+    requirements: string;
+    examples: string;
+    referenceSolution: string;
+    hints: string[];
+    versions: { languageId: string; starterCode: string; referenceSolution: string }[];
+  }) {
+    return prisma.codingChallenge.create({
+      data: {
+        sourceKey: input.sourceKey,
+        title: input.title,
+        description: input.description,
+        difficulty: input.difficulty,
+        category: input.category,
+        requirements: input.requirements,
+        examples: input.examples,
+        referenceSolution: input.referenceSolution,
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        hints: {
+          create: input.hints.map((content, index) => ({
+            content,
+            sortOrder: index + 1,
+          })),
+        },
+        languageVersions: { create: input.versions },
+      },
+      include: challengeDetailInclude,
+    });
+  },
 };

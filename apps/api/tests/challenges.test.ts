@@ -1,10 +1,17 @@
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app";
 import { env } from "../src/config/env";
 import { prisma } from "../src/database/prisma";
 import { calendarDateToUtc, dateInTimeZone } from "../src/shared/utils/date";
 import { hasTestDatabase, resetDatabase } from "./test-db";
+
+// Challenge generation calls an AI provider; the daily-content test controls it.
+vi.mock("../src/modules/challenges/challenge-generation.service", () => ({
+  challengeGenerationService: { ensureForDate: vi.fn().mockResolvedValue(null) },
+}));
+
+import { challengeGenerationService } from "../src/modules/challenges/challenge-generation.service";
 
 async function registerUser(email: string): Promise<string> {
   const response = await request(app)
@@ -228,6 +235,19 @@ describe.skipIf(!hasTestDatabase)("coding challenges", () => {
     const empty = await request(app).get("/api/v1/daily-content/today").set(auth(token));
     expect(empty.status).toBe(200);
     expect(empty.body.dailyContent.challenge).toBeNull();
+
+    const detailed = await prisma.codingChallenge.findUniqueOrThrow({
+      where: { id: challenge.id },
+      include: { hints: true, languageVersions: { include: { language: true } } },
+    });
+    vi.mocked(challengeGenerationService.ensureForDate).mockResolvedValueOnce(detailed);
+
+    const generated = await request(app).get("/api/v1/daily-content/today").set(auth(token));
+    expect(generated.status).toBe(200);
+    expect(generated.body.dailyContent.challenge).toMatchObject({
+      id: challenge.id,
+      title: "Two Sum",
+    });
 
     const contentDate = calendarDateToUtc(dateInTimeZone(env.CONTENT_TIMEZONE));
     await prisma.dailyContent.create({

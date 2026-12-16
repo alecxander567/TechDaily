@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +16,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentHomeBinding;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.Insight;
@@ -78,10 +78,7 @@ public class HomeFragment extends Fragment {
             }
         });
         viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.todayError.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.todayError.setText(message);
-            binding.insightError.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.insightError.setText(message);
+            MessageDialog.show(this, message);
         });
         viewModel.getTodayChallenge().observe(getViewLifecycleOwner(), this::renderToday);
         viewModel.getTodayInsight().observe(getViewLifecycleOwner(), this::renderTodayInsight);
@@ -89,10 +86,8 @@ public class HomeFragment extends Fragment {
         viewModel.getNewsLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.newsProgress.setVisibility(
                         Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
-        viewModel.getNewsError().observe(getViewLifecycleOwner(), message -> {
-            binding.newsError.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.newsError.setText(message);
-        });
+        viewModel.getNewsError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getNews().observe(getViewLifecycleOwner(), news -> {
             newsAdapter.submitList(news);
             binding.newsEmpty.setVisibility(
@@ -185,7 +180,7 @@ public class HomeFragment extends Fragment {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
         } catch (ActivityNotFoundException error) {
-            Toast.makeText(requireContext(), R.string.no_browser_error, Toast.LENGTH_SHORT).show();
+            MessageDialog.show(this, getString(R.string.no_browser_error));
         }
     }
 

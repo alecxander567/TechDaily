@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentProfileBinding;
 import com.techdaily.app.viewmodel.ProfileViewModel;
 
@@ -49,10 +50,8 @@ public class ProfileFragment extends Fragment {
             binding.progress.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             binding.saveButton.setEnabled(!isLoading);
         });
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getMessage().observe(getViewLifecycleOwner(), message -> {
             binding.messageText.setVisibility(message != null ? View.VISIBLE : View.GONE);
             binding.messageText.setText(message);

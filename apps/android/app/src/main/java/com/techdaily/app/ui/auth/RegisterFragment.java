@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentRegisterBinding;
 import com.techdaily.app.viewmodel.AuthViewModel;
 
@@ -48,10 +49,8 @@ public class RegisterFragment extends Fragment {
             binding.progress.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             binding.registerButton.setEnabled(!isLoading);
         });
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getAuthenticatedUser().observe(getViewLifecycleOwner(), user -> {
             if (user != null) {
                 NavHostFragment.findNavController(this)

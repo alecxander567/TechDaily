@@ -10,8 +10,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.R;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentInsightDetailBinding;
 import com.techdaily.app.model.Insight;
 import com.techdaily.app.viewmodel.InsightDetailViewModel;
@@ -46,6 +48,7 @@ public class InsightDetailFragment extends Fragment {
         }
 
         binding.bookmarkButton.setOnClickListener(clicked -> viewModel.toggleBookmark());
+        binding.quizButton.setOnClickListener(clicked -> openQuiz());
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
@@ -54,10 +57,8 @@ public class InsightDetailFragment extends Fragment {
             binding.bookmarkButton.setEnabled(!isSaving);
             binding.progress.setVisibility(isSaving ? View.VISIBLE : View.GONE);
         });
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            binding.errorText.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            binding.errorText.setText(message);
-        });
+        viewModel.getError().observe(getViewLifecycleOwner(),
+                message -> MessageDialog.show(this, message));
         viewModel.getInsight().observe(getViewLifecycleOwner(), this::renderInsight);
         viewModel.getBookmarkId().observe(getViewLifecycleOwner(), bookmarkId ->
                 binding.bookmarkButton.setText(bookmarkId == null
@@ -67,8 +68,17 @@ public class InsightDetailFragment extends Fragment {
         viewModel.load(insightId);
     }
 
-    private void renderInsight(@Nullable Insight insight) {
-        if (binding == null || insight == null) {
+    private void openQuiz() {
+        if (insightId == null) {
+            return;
+        }
+        Bundle arguments = new Bundle();
+        arguments.putString(ARG_INSIGHT_ID, insightId);
+        NavHostFragment.findNavController(this)
+                .navigate(R.id.action_insightDetailFragment_to_quizFragment, arguments);
+    }
+
+    private void renderInsight(@Nullable Insight insight) {        if (binding == null || insight == null) {
             return;
         }
 

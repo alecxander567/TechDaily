@@ -86,7 +86,7 @@ It is **not** a course platform, coding competition, or certification applicatio
 | Production database | Neon PostgreSQL |
 | ORM | Prisma |
 | API style | REST |
-| AI content provider | Provider integration behind a service interface; Gemini can be the initial provider |
+| AI content provider | Provider integration behind a service interface; OpenRouter is the integrated provider |
 | Hosting direction | Node-compatible backend host; Neon for production PostgreSQL |
 
 **Database compatibility rule:** The application must work with both local MySQL and production PostgreSQL. Use Prisma features and data types supported by both providers. Do not introduce provider-specific SQL, unsupported native types, or database-specific behavior into shared application logic without an explicit adapter/migration plan. Prisma migrations are provider-specific; maintain and test separate migration histories or a deliberate schema deployment strategy for each database provider. Never point a MySQL migration history at PostgreSQL or vice versa.
@@ -220,7 +220,7 @@ flowchart TB
 | API documentation | OpenAPI / Swagger | API contract |
 | Testing | Jest or Vitest + Supertest | Unit and API tests |
 | Mobile testing | JUnit, Mockito, MockWebServer, Espresso | Unit, API-client, and UI tests |
-| AI | Gemini initially, behind an adapter | Draft daily content |
+| AI | OpenRouter behind an adapter | Draft daily content |
 | Scheduling | Dedicated scheduled worker / platform cron | Generation and publishing |
 | Version control | Git + GitHub | Source control |
 
@@ -671,6 +671,8 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** A user can answer a quiz, submit it, and see accurate explanations without receiving correct answers prematurely.
 
+**Status:** Implemented with AI-generated questions (OpenRouter), server-side scoring, attempt history, and an Android quiz screen. Backend and Android automated tests pass; manual device verification is pending.
+
 ### Phase 6 — Learning Progress and Activity History
 - Daily activity records.
 - Challenge and quiz activity integration.
@@ -681,7 +683,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 **Exit criteria:** Progress figures are derived from persisted activity and remain correct across date boundaries and repeated requests.
 
 ### Phase 7 — AI Content Generation
-- AI provider interface and initial Gemini adapter.
+- AI provider interface and OpenRouter adapter (implemented in Phase 5).
 - Structured prompts for challenges, insights, and quizzes.
 - Zod schemas for AI responses.
 - Content validation and duplicate checks.
@@ -739,8 +741,10 @@ JWT_REFRESH_SECRET=replace_with_a_different_long_random_secret
 ACCESS_TOKEN_TTL=15m
 REFRESH_TOKEN_TTL=7d
 
-AI_PROVIDER=gemini
-GEMINI_API_KEY=
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY=
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_MODEL=openrouter/auto
 CONTENT_TIMEZONE=Asia/Manila
 CONTENT_PUBLISH_TIME=06:00
 ```

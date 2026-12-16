@@ -11,6 +11,7 @@ import com.techdaily.app.data.repository.ChallengeRepository;
 import com.techdaily.app.data.repository.DailyContentRepository;
 import com.techdaily.app.data.repository.InsightRepository;
 import com.techdaily.app.data.repository.NewsRepository;
+import com.techdaily.app.data.repository.QuizRepository;
 import com.techdaily.app.data.repository.UserRepository;
 
 /**
@@ -29,6 +30,7 @@ public final class AppContainer {
     private final InsightRepository insightRepository;
     private final DailyContentRepository dailyContentRepository;
     private final NewsRepository newsRepository;
+    private final QuizRepository quizRepository;
 
     private AppContainer(@NonNull Context applicationContext) {
         ApiClient.init(applicationContext);
@@ -39,6 +41,7 @@ public final class AppContainer {
         insightRepository = new InsightRepository(ApiClient.api());
         dailyContentRepository = new DailyContentRepository(ApiClient.api());
         newsRepository = new NewsRepository(ApiClient.api());
+        quizRepository = new QuizRepository(ApiClient.api());
     }
 
     public static synchronized void init(@NonNull Context applicationContext) {
@@ -88,5 +91,10 @@ public final class AppContainer {
     @NonNull
     public NewsRepository newsRepository() {
         return newsRepository;
+    }
+
+    @NonNull
+    public QuizRepository quizRepository() {
+        return quizRepository;
     }
 }
