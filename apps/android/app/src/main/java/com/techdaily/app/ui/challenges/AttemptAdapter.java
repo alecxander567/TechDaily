@@ -1,12 +1,16 @@
 package com.techdaily.app.ui.challenges;
 
+import android.content.Context;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
 import com.techdaily.app.R;
 import com.techdaily.app.databinding.ItemAttemptBinding;
 import com.techdaily.app.model.ChallengeAttempt;
@@ -14,10 +18,22 @@ import com.techdaily.app.model.ChallengeAttempt;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Renders the user's saved challenge attempts. */
+/** Renders the user's saved challenge attempts with a completion status. */
 public final class AttemptAdapter extends RecyclerView.Adapter<AttemptAdapter.AttemptViewHolder> {
 
+    public interface OnAttemptClickListener {
+        void onAttemptClick(@NonNull ChallengeAttempt attempt);
+
+        /** Opens the challenge again so an incorrect solution can be improved. */
+        void onAttemptRetry(@NonNull ChallengeAttempt attempt);
+    }
+
     private final List<ChallengeAttempt> items = new ArrayList<>();
+    private final OnAttemptClickListener listener;
+
+    public AttemptAdapter(@NonNull OnAttemptClickListener listener) {
+        this.listener = listener;
+    }
 
     public void submitList(@Nullable List<ChallengeAttempt> attempts) {
         items.clear();
@@ -37,7 +53,7 @@ public final class AttemptAdapter extends RecyclerView.Adapter<AttemptAdapter.At
 
     @Override
     public void onBindViewHolder(@NonNull AttemptViewHolder holder, int position) {
-        holder.bind(items.get(position));
+        holder.bind(items.get(position), listener);
     }
 
     @Override
@@ -54,15 +70,47 @@ public final class AttemptAdapter extends RecyclerView.Adapter<AttemptAdapter.At
             this.binding = binding;
         }
 
-        void bind(@NonNull ChallengeAttempt attempt) {
+        void bind(@NonNull ChallengeAttempt attempt, @NonNull OnAttemptClickListener listener) {
+            Context context = binding.getRoot().getContext();
+            boolean reviewed = attempt.hasReview();
+            boolean correct = attempt.isCorrect();
+
+            int statusColor;
+            int statusLabel;
+            if (reviewed) {
+                statusColor = ContextCompat.getColor(
+                        context, correct ? R.color.td_success : R.color.td_red);
+                statusLabel = correct
+                        ? R.string.solution_correct_title
+                        : R.string.solution_incorrect_title;
+            } else {
+                statusColor = MaterialColors.getColor(
+                        binding.getRoot(), com.google.android.material.R.attr.colorOnSurfaceVariant);
+                statusLabel = attempt.isCompleted()
+                        ? R.string.completed_label
+                        : R.string.in_progress_label;
+            }
+
             binding.attemptTitle.setText(attempt.getChallengeTitle());
-            binding.attemptMeta.setText(binding.getRoot().getContext().getString(
+            binding.attemptMeta.setText(context.getString(
                     R.string.attempt_meta,
                     attempt.getLanguage().getName(),
-                    attempt.isCompleted()
-                            ? binding.getRoot().getContext().getString(R.string.completed_label)
-                            : binding.getRoot().getContext().getString(R.string.in_progress_label)));
+                    context.getString(attempt.isCompleted()
+                            ? R.string.completed_label : R.string.in_progress_label)));
             binding.attemptSolution.setText(attempt.getSolutionText());
+            binding.attemptStatus.setText(statusLabel);
+            binding.attemptStatus.setTextColor(statusColor);
+
+            // Retry is only offered for a reviewed, incorrect solution.
+            boolean canRetry = reviewed && !correct;
+            binding.retryButton.setVisibility(canRetry ? View.VISIBLE : View.GONE);
+            binding.retryButton.setOnClickListener(clicked -> listener.onAttemptRetry(attempt));
+
+            // Green only for a reviewed correct solution; red for a wrong one.
+            binding.getRoot().setStrokeColor(statusColor);
+            binding.getRoot().setStrokeWidth(Math.round(
+                    2 * context.getResources().getDisplayMetrics().density));
+            binding.getRoot().setOnClickListener(clicked -> listener.onAttemptClick(attempt));
         }
     }
 }

@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { authenticate } from "../../middleware/authenticate";
+import { aiRateLimiter } from "../../middleware/rate-limit";
 import { validateBody, validateQuery } from "../../middleware/validate";
 import { challengesController } from "./challenges.controller";
 import {
   completeChallengeSchema,
+  reviewAttemptSchema,
   saveAttemptSchema,
   solutionQuerySchema,
 } from "./challenges.schema";
@@ -33,4 +35,10 @@ challengesRouter.post(
   "/:challengeId/complete",
   validateBody(completeChallengeSchema),
   challengesController.complete,
+);
+challengesRouter.post(
+  "/:challengeId/review",
+  aiRateLimiter,
+  validateBody(reviewAttemptSchema),
+  challengesController.review,
 );

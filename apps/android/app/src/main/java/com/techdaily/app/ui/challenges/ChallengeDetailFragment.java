@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.techdaily.app.R;
@@ -112,6 +113,17 @@ public class ChallengeDetailFragment extends Fragment {
         });
         viewModel.getAttempts().observe(getViewLifecycleOwner(), attempts ->
                 renderAttemptStatus(viewModel.attemptForLanguage(selectedLanguageId())));
+        viewModel.getReviewResult().observe(getViewLifecycleOwner(), attempt -> {
+            if (attempt == null) {
+                return;
+            }
+            MessageDialog.show(this,
+                    getString(attempt.isCorrect()
+                            ? R.string.solution_correct_title
+                            : R.string.solution_incorrect_title),
+                    attempt.getReviewFeedback());
+            viewModel.consumeReview();
+        });
 
         viewModel.load(challengeId);
     }
@@ -180,9 +192,17 @@ public class ChallengeDetailFragment extends Fragment {
         }
 
         binding.attemptStatus.setVisibility(View.VISIBLE);
-        binding.attemptStatus.setText(attempt.isCompleted()
-                ? getString(R.string.completed_label)
-                : getString(R.string.in_progress_label));
+        if (attempt.hasReview()) {
+            binding.attemptStatus.setText(attempt.isCorrect()
+                    ? R.string.solution_correct_title
+                    : R.string.solution_incorrect_title);
+            binding.attemptStatus.setTextColor(ContextCompat.getColor(requireContext(),
+                    attempt.isCorrect() ? R.color.td_success : R.color.td_red));
+        } else {
+            binding.attemptStatus.setText(attempt.isCompleted()
+                    ? R.string.completed_label
+                    : R.string.in_progress_label);
+        }
         binding.completeButton.setEnabled(!attempt.isCompleted());
     }
 

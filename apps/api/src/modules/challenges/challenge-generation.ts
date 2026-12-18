@@ -83,13 +83,16 @@ export function buildChallengePrompt(source: ChallengePromptSource): {
     "Return JSON only, with this exact shape:",
     '{"title":"...","description":"...","difficulty":"EASY","category":"...","requirements":"...","examples":"...","referenceSolution":"...","hints":["..."],"languageVersions":[{"languageSlug":"java","starterCode":"...","referenceSolution":"..."}]}',
     "Rules:",
-    "- difficulty is one of EASY, MEDIUM, HARD.",
+    "- difficulty is one of EASY, MEDIUM, HARD; default to EASY.",
+    "- Target beginners: use very basic, school-style problems (loops, conditionals, arrays, strings, simple math, functions).",
+    "- Avoid LeetCode-style algorithm puzzles, obscure data structures, dynamic programming, and competitive-programming tricks.",
+    "- The task must be solvable in 10-20 minutes and ask for one clear behavior.",
+    "- Explain every requirement in plain language; do not assume advanced terminology.",
     "- hints: 2 to 4 progressive hints that do not give away the full solution.",
     "- languageVersions: one entry per requested language, using its exact slug.",
     "- starterCode compiles/runs but leaves the core work as a TODO.",
     "- referenceSolution is complete, idiomatic, and different from the starter code.",
     "- requirements and examples must be consistent with the reference solution.",
-    "- Prefer a practical software-engineering task over a puzzle.",
     "- Do not use markdown fences or add any text outside the JSON object.",
   ].join("\n");
 

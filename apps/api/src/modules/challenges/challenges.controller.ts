@@ -58,6 +58,15 @@ export const challengesController = {
     res.status(200).json({ attempt });
   },
 
+  async review(req: Request, res: Response): Promise<void> {
+    const attempt = await challengesService.reviewAttempt(
+      currentUserId(req),
+      challengeIdOf(req),
+      (req.body as { languageId: string }).languageId,
+    );
+    res.status(200).json({ attempt });
+  },
+
   async myAttempts(req: Request, res: Response): Promise<void> {
     const result = await challengesService.listMyAttempts(
       currentUserId(req),

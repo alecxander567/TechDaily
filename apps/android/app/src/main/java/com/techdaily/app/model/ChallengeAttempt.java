@@ -8,6 +8,8 @@ public final class ChallengeAttempt {
 
     public static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
     public static final String STATUS_COMPLETED = "COMPLETED";
+    public static final String VERDICT_CORRECT = "CORRECT";
+    public static final String VERDICT_INCORRECT = "INCORRECT";
 
     private final String id;
     private final String challengeId;
@@ -20,12 +22,19 @@ public final class ChallengeAttempt {
     private final String completedAt;
     @Nullable
     private final String updatedAt;
+    @Nullable
+    private final String verdict;
+    @Nullable
+    private final String reviewFeedback;
+    @Nullable
+    private final String reviewedAt;
 
     public ChallengeAttempt(@NonNull String id, @NonNull String challengeId,
                             @NonNull String challengeTitle, @NonNull String difficulty,
                             @NonNull ProgrammingLanguage language, @NonNull String solutionText,
                             @NonNull String status, @Nullable String completedAt,
-                            @Nullable String updatedAt) {
+                            @Nullable String updatedAt, @Nullable String verdict,
+                            @Nullable String reviewFeedback, @Nullable String reviewedAt) {
         this.id = id;
         this.challengeId = challengeId;
         this.challengeTitle = challengeTitle;
@@ -35,6 +44,9 @@ public final class ChallengeAttempt {
         this.status = status;
         this.completedAt = completedAt;
         this.updatedAt = updatedAt;
+        this.verdict = verdict;
+        this.reviewFeedback = reviewFeedback;
+        this.reviewedAt = reviewedAt;
     }
 
     @NonNull
@@ -84,5 +96,28 @@ public final class ChallengeAttempt {
     @Nullable
     public String getUpdatedAt() {
         return updatedAt;
+    }
+
+    @Nullable
+    public String getVerdict() {
+        return verdict;
+    }
+
+    @Nullable
+    public String getReviewFeedback() {
+        return reviewFeedback;
+    }
+
+    @Nullable
+    public String getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public boolean hasReview() {
+        return verdict != null && !verdict.isEmpty();
+    }
+
+    public boolean isCorrect() {
+        return VERDICT_CORRECT.equals(verdict);
     }
 }

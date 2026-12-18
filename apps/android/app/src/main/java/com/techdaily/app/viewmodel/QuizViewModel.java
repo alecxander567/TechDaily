@@ -26,6 +26,7 @@ public class QuizViewModel extends ViewModel {
     private final QuizRepository quizRepository = AppContainer.get().quizRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> submitting = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> unavailable = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<QuizAttempt> attempt = new MutableLiveData<>(null);
     private final MutableLiveData<QuizResult> result = new MutableLiveData<>(null);
@@ -39,6 +40,11 @@ public class QuizViewModel extends ViewModel {
     @NonNull
     public LiveData<Boolean> getSubmitting() {
         return submitting;
+    }
+
+    @NonNull
+    public LiveData<Boolean> getUnavailable() {
+        return unavailable;
     }
 
     @NonNull
@@ -116,6 +122,7 @@ public class QuizViewModel extends ViewModel {
     private void start(@NonNull String insightId) {
         loading.setValue(true);
         error.setValue(null);
+        unavailable.setValue(false);
         quizRepository.startAttempt(insightId, repositoryResult -> {
             loading.setValue(false);
             if (repositoryResult.isSuccess()) {
@@ -126,7 +133,8 @@ public class QuizViewModel extends ViewModel {
                     selections.keySet().retainAll(questionIds(loaded));
                 }
             } else {
-                error.setValue(repositoryResult.getError());
+                // No quiz could be produced for this article; the screen offers a retry.
+                unavailable.setValue(true);
             }
         });
     }

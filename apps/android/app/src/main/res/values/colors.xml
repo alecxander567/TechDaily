@@ -10,4 +10,6 @@
 
     <color name="td_white">#FFFFFF</color>
     <color name="td_black">#1A1A1A</color>
+    <!-- Status colors for completed / unfinished attempts. -->
+    <color name="td_success">#2E7D32</color>
 </resources>

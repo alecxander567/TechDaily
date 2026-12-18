@@ -136,6 +136,9 @@ public final class ApiDtos {
         public Language language;
         public String solutionText;
         public String status;
+        public String verdict;
+        public String reviewFeedback;
+        public String reviewedAt;
         public String startedAt;
         public String completedAt;
         public String updatedAt;
@@ -201,6 +204,7 @@ public final class ApiDtos {
         public String publishedAt;
         public Boolean isBookmarked;
         public String bookmarkId;
+        public String sourceUrl;
     }
 
     public static final class InsightListResponse {
@@ -328,5 +332,60 @@ public final class ApiDtos {
 
     public static final class SubmitQuizRequest {
         public List<QuizResponseItem> responses;
+    }
+
+    public static final class Streak {
+        public String timezone;
+        public String today;
+        public Integer current;
+        public Integer longest;
+        public String lastActivityDate;
+        public Boolean activeToday;
+    }
+
+    public static final class ProgressTotals {
+        public Integer activeDays;
+        public Integer challengesCompleted;
+        public Integer quizzesCompleted;
+        public Integer quizAveragePercent;
+    }
+
+    public static final class ProgressPeriod {
+        public String startDate;
+        public String endDate;
+        public Integer activeDays;
+        public Integer challengesCompleted;
+        public Integer quizzesCompleted;
+    }
+
+    public static final class ProgressOverview {
+        public String timezone;
+        public String today;
+        public Streak streak;
+        public ProgressTotals totals;
+        public ProgressPeriod thisWeek;
+        public ProgressPeriod thisMonth;
+    }
+
+    public static final class ProgressOverviewResponse {
+        public ProgressOverview overview;
+    }
+
+    public static final class ActivityItem {
+        public String id;
+        public String activityType;
+        public String activityDate;
+        public String completedAt;
+        public String referenceId;
+        public String title;
+        public String detail;
+    }
+
+    public static final class ProgressHistoryResponse {
+        public List<ActivityItem> items;
+    }
+
+    public static final class StreakResponse {
+        public Streak streak;
     }
 }

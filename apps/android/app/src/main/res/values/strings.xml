@@ -87,6 +87,12 @@
     <string name="solution_saved">Solution saved</string>
     <string name="challenge_completed">Challenge marked complete</string>
     <string name="attempt_meta">%1$s · %2$s</string>
+    <string name="attempt_completed_message">This attempt is completed.</string>
+    <string name="attempt_in_progress_message">This attempt is still in progress.</string>
+    <string name="attempt_modal_solution">Your solution:\n%1$s</string>
+    <string name="attempt_modal_feedback">AI feedback:\n%1$s</string>
+    <string name="solution_correct_title">Correct</string>
+    <string name="solution_incorrect_title">Incorrect</string>
 
     <!-- Tech insights -->
     <string name="nav_insights">Insights</string>
@@ -112,6 +118,7 @@
     </plurals>
     <string name="save_bookmark_action">Save bookmark</string>
     <string name="remove_bookmark_action">Remove bookmark</string>
+    <string name="view_full_article_action">View full article</string>
     <string name="practical_example_title">Practical example</string>
     <string name="real_world_application_title">Real-world application</string>
     <string name="key_takeaway_title">Key takeaway</string>
@@ -122,12 +129,14 @@
     <string name="start_quiz_action">Take the quiz</string>
     <string name="submit_quiz_action">Submit answers</string>
     <string name="try_again_action">Try again</string>
+    <string name="retry_action">Retry</string>
     <string name="quiz_score">%1$d of %2$d correct</string>
     <string name="quiz_answer_correct">Correct</string>
     <string name="quiz_answer_incorrect">Incorrect</string>
     <string name="quiz_your_answer">Your answer: %1$s</string>
     <string name="quiz_correct_answer">Correct answer: %1$s</string>
     <string name="quiz_generation_failed">The quiz could not be generated right now. Please try again.</string>
+    <string name="quiz_unavailable">Quiz is unavailable for this article.</string>
 
     <!-- Tech news -->
     <string name="news_title">Tech news</string>
@@ -143,4 +152,53 @@
         <item quantity="other">%1$d comments</item>
     </plurals>
     <string name="no_browser_error">No app can open this link.</string>
+
+    <!-- Learning progress -->
+    <string name="progress_title">Learning progress</string>
+    <string name="home_progress_title">Learning progress</string>
+    <string name="home_progress_subtitle">Streaks, stats, and history</string>
+    <string name="streak_title">Current streak</string>
+    <plurals name="streak_days_label">
+        <item quantity="one">%1$d-day streak</item>
+        <item quantity="other">%1$d-day streak</item>
+    </plurals>
+    <string name="streak_none">No streak yet</string>
+    <string name="streak_unavailable">Streak unavailable</string>
+    <plurals name="streak_day_unit">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <string name="streak_longest">Longest streak: %1$d days</string>
+    <string name="streak_active_today">You practiced today. Keep it going!</string>
+    <string name="streak_inactive_today">Complete an activity today to keep your streak.</string>
+    <string name="progress_all_time_title">All time</string>
+    <string name="progress_this_week_title">This week</string>
+    <string name="progress_this_month_title">This month</string>
+    <string name="stat_active_days">Active days</string>
+    <string name="stat_challenges">Challenges completed</string>
+    <string name="stat_quizzes">Quizzes completed</string>
+    <string name="stat_quiz_average">Average quiz score</string>
+    <string name="stat_percent">%1$d%%</string>
+    <string name="stat_none">No quizzes yet</string>
+    <string name="period_range">%1$s – %2$s</string>
+    <plurals name="period_active_days">
+        <item quantity="one">%1$d active day</item>
+        <item quantity="other">%1$d active days</item>
+    </plurals>
+    <plurals name="period_challenges">
+        <item quantity="one">%1$d challenge</item>
+        <item quantity="other">%1$d challenges</item>
+    </plurals>
+    <plurals name="period_quizzes">
+        <item quantity="one">%1$d quiz</item>
+        <item quantity="other">%1$d quizzes</item>
+    </plurals>
+    <string name="recent_activity_title">Recent activity</string>
+    <string name="no_activity">No activity yet. Complete a challenge or a quiz to start your streak.</string>
+    <string name="view_history_action">View full history</string>
+    <string name="activity_history_title">Activity history</string>
+    <string name="activity_challenge_label">Coding challenge</string>
+    <string name="activity_quiz_label">Knowledge quiz</string>
+    <string name="activity_unknown_title">Completed activity</string>
+    <string name="activity_meta">%1$s · %2$s</string>
 </resources>

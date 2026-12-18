@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.techdaily.app.data.remote.ApiDtos;
+import com.techdaily.app.model.ActivityEntry;
 import com.techdaily.app.model.Bookmark;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
@@ -14,22 +15,28 @@ import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.InsightCategory;
 import com.techdaily.app.model.NewsItem;
 import com.techdaily.app.model.ProgrammingLanguage;
+import com.techdaily.app.model.ProgressOverview;
+import com.techdaily.app.model.ProgressPeriod;
 import com.techdaily.app.model.QuizAttempt;
 import com.techdaily.app.model.QuizOption;
 import com.techdaily.app.model.QuizQuestion;
 import com.techdaily.app.model.QuizQuestionResult;
 import com.techdaily.app.model.QuizResult;
+import com.techdaily.app.model.Streak;
 import com.techdaily.app.model.User;
 import com.techdaily.app.model.UserPreferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Maps API DTOs to domain models, tolerating missing fields from the server. */
 final class Mappers {
 
     private static final String UNKNOWN = "Unknown";
+    private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
 
     private Mappers() {
     }
@@ -119,7 +126,7 @@ final class Mappers {
         if (dto == null) {
             return new ChallengeAttempt("", "", UNKNOWN, "EASY",
                     new ProgrammingLanguage("", UNKNOWN, ""), "", ChallengeAttempt.STATUS_IN_PROGRESS,
-                    null, null);
+                    null, null, null, null, null);
         }
         ApiDtos.ChallengeSummary summary = dto.challenge;
         return new ChallengeAttempt(
@@ -131,7 +138,10 @@ final class Mappers {
                 valueOrEmpty(dto.solutionText),
                 dto.status != null ? dto.status : ChallengeAttempt.STATUS_IN_PROGRESS,
                 dto.completedAt,
-                dto.updatedAt);
+                dto.updatedAt,
+                dto.verdict,
+                dto.reviewFeedback,
+                dto.reviewedAt);
     }
 
     @NonNull
@@ -195,7 +205,7 @@ final class Mappers {
     static Insight toInsight(@Nullable ApiDtos.Insight dto) {
         if (dto == null) {
             return new Insight("", UNKNOWN, toInsightCategory(null), "",
-                    null, null, null, null, 0, null, null);
+                    null, null, null, null, 0, null, null, null);
         }
         return new Insight(
                 valueOrEmpty(dto.id),
@@ -208,7 +218,8 @@ final class Mappers {
                 dto.keyTakeaway,
                 dto.estimatedReadMinutes != null ? dto.estimatedReadMinutes : 0,
                 dto.publishedAt,
-                dto.bookmarkId);
+                dto.bookmarkId,
+                dto.sourceUrl != null ? dto.sourceUrl : firstUrl(dto.realWorldApplication));
     }
 
     @NonNull
@@ -376,6 +387,76 @@ final class Mappers {
     }
 
     @NonNull
+    static Streak toStreak(@Nullable ApiDtos.Streak dto) {
+        if (dto == null) {
+            return new Streak(0, 0, null, false);
+        }
+        return new Streak(
+                dto.current != null ? dto.current : 0,
+                dto.longest != null ? dto.longest : 0,
+                dto.lastActivityDate,
+                Boolean.TRUE.equals(dto.activeToday));
+    }
+
+    @NonNull
+    static ProgressPeriod toProgressPeriod(@Nullable ApiDtos.ProgressPeriod dto) {
+        if (dto == null) {
+            return new ProgressPeriod(null, null, 0, 0, 0);
+        }
+        return new ProgressPeriod(
+                dto.startDate,
+                dto.endDate,
+                dto.activeDays != null ? dto.activeDays : 0,
+                dto.challengesCompleted != null ? dto.challengesCompleted : 0,
+                dto.quizzesCompleted != null ? dto.quizzesCompleted : 0);
+    }
+
+    @NonNull
+    static ProgressOverview toProgressOverview(@Nullable ApiDtos.ProgressOverview dto) {
+        if (dto == null) {
+            return new ProgressOverview(null, null, toStreak(null), 0, 0, 0, null,
+                    toProgressPeriod(null), toProgressPeriod(null));
+        }
+        ApiDtos.ProgressTotals totals = dto.totals;
+        return new ProgressOverview(
+                dto.timezone,
+                dto.today,
+                toStreak(dto.streak),
+                totals != null && totals.activeDays != null ? totals.activeDays : 0,
+                totals != null && totals.challengesCompleted != null
+                        ? totals.challengesCompleted : 0,
+                totals != null && totals.quizzesCompleted != null ? totals.quizzesCompleted : 0,
+                totals != null ? totals.quizAveragePercent : null,
+                toProgressPeriod(dto.thisWeek),
+                toProgressPeriod(dto.thisMonth));
+    }
+
+    @NonNull
+    static ActivityEntry toActivityEntry(@Nullable ApiDtos.ActivityItem dto) {
+        if (dto == null) {
+            return new ActivityEntry("", ActivityEntry.TYPE_CHALLENGE, null, null, null, null);
+        }
+        return new ActivityEntry(
+                valueOrEmpty(dto.id),
+                dto.activityType != null ? dto.activityType : ActivityEntry.TYPE_CHALLENGE,
+                dto.activityDate,
+                dto.completedAt,
+                dto.title,
+                dto.detail);
+    }
+
+    @NonNull
+    static List<ActivityEntry> toActivityEntries(@Nullable List<ApiDtos.ActivityItem> items) {
+        List<ActivityEntry> result = new ArrayList<>();
+        if (items != null) {
+            for (ApiDtos.ActivityItem item : items) {
+                result.add(toActivityEntry(item));
+            }
+        }
+        return result;
+    }
+
+    @NonNull
     static QuizQuestionResult toQuizQuestionResult(@Nullable ApiDtos.QuizQuestionResult dto) {
         if (dto == null) {
             return new QuizQuestionResult("", "", "", null, null, false,
@@ -400,5 +481,18 @@ final class Mappers {
     @NonNull
     private static String valueOrEmpty(@Nullable String value) {
         return value != null ? value : "";
+    }
+
+    /** First URL in free text, used for older insights without a source URL. */
+    @Nullable
+    private static String firstUrl(@Nullable String text) {
+        if (text == null) {
+            return null;
+        }
+        Matcher matcher = URL_PATTERN.matcher(text);
+        if (!matcher.find()) {
+            return null;
+        }
+        return matcher.group().replaceAll("[.,;:)\\]}]+$", "");
     }
 }

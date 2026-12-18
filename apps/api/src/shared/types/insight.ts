@@ -32,6 +32,7 @@ export function toInsightSummary(insight: InsightSummaryPayload) {
     introduction: insight.introduction,
     estimatedReadMinutes: insight.estimatedReadMinutes,
     publishedAt: insight.publishedAt,
+    sourceUrl: insight.sourceUrl,
   };
 }
 
@@ -51,6 +52,7 @@ export function toInsightDetail(insight: InsightDetailPayload) {
     keyTakeaway: insight.keyTakeaway,
     estimatedReadMinutes: insight.estimatedReadMinutes,
     publishedAt: insight.publishedAt,
+    sourceUrl: insight.sourceUrl,
   };
 }
 

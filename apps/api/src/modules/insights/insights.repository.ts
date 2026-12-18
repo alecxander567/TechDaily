@@ -1,7 +1,6 @@
 import { prisma } from "../../database/prisma";
 import { insightSummaryInclude } from "../../shared/types/insight";
 import type { Pagination } from "../../shared/utils/pagination";
-import type { InsightDraft } from "./insight-builder";
 
 const publishedWhere = { status: "PUBLISHED" } as const;
 
@@ -59,7 +58,27 @@ export const insightsRepository = {
     });
   },
 
-  createGenerated(data: InsightDraft & { categoryId: string; sourceKey: string }) {
+  /** Recent titles are fed to the AI prompt to avoid repeating topics. */
+  listRecentTitles(limit: number) {
+    return prisma.techInsight.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: { title: true },
+    });
+  },
+
+  createGenerated(data: {
+    title: string;
+    categoryId: string;
+    introduction: string;
+    body: string;
+    practicalExample: string;
+    realWorldApplication: string;
+    keyTakeaway: string;
+    estimatedReadMinutes: number;
+    sourceKey: string;
+    sourceUrl?: string | null;
+  }) {
     return prisma.techInsight.upsert({
       where: { sourceKey: data.sourceKey },
       update: {},
@@ -75,6 +94,7 @@ export const insightsRepository = {
         status: "PUBLISHED",
         publishedAt: new Date(),
         sourceKey: data.sourceKey,
+        sourceUrl: data.sourceUrl ?? null,
       },
       include: insightSummaryInclude,
     });

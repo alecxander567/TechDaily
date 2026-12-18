@@ -57,6 +57,9 @@
         <action
             android:id="@+id/action_homeFragment_to_insightDetailFragment"
             app:destination="@id/insightDetailFragment" />
+        <action
+            android:id="@+id/action_homeFragment_to_progressFragment"
+            app:destination="@id/progressFragment" />
     </fragment>
 
     <fragment
@@ -66,6 +69,9 @@
         <action
             android:id="@+id/action_profileFragment_to_preferencesFragment"
             app:destination="@id/preferencesFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_activityHistoryFragment"
+            app:destination="@id/activityHistoryFragment" />
         <action
             android:id="@+id/action_profileFragment_to_loginFragment"
             app:destination="@id/loginFragment"
@@ -98,7 +104,11 @@
     <fragment
         android:id="@+id/attemptHistoryFragment"
         android:name="com.techdaily.app.ui.challenges.AttemptHistoryFragment"
-        android:label="@string/attempts_title" />
+        android:label="@string/attempts_title">
+        <action
+            android:id="@+id/action_attemptHistoryFragment_to_challengeDetailFragment"
+            app:destination="@id/challengeDetailFragment" />
+    </fragment>
 
     <fragment
         android:id="@+id/insightListFragment"
@@ -138,5 +148,19 @@
             android:id="@+id/action_bookmarkListFragment_to_insightDetailFragment"
             app:destination="@id/insightDetailFragment" />
     </fragment>
+
+    <fragment
+        android:id="@+id/progressFragment"
+        android:name="com.techdaily.app.ui.progress.ProgressFragment"
+        android:label="@string/progress_title">
+        <action
+            android:id="@+id/action_progressFragment_to_activityHistoryFragment"
+            app:destination="@id/activityHistoryFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/activityHistoryFragment"
+        android:name="com.techdaily.app.ui.progress.ActivityHistoryFragment"
+        android:label="@string/activity_history_title" />
 
 </navigation>

@@ -15,3 +15,15 @@ export const authRateLimiter = rateLimit({
     error: { code: "RATE_LIMITED", message: "Too many requests. Try again later." },
   },
 });
+
+/** Limits endpoints that spend AI-provider tokens, such as solution review. */
+export const aiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: () => env.NODE_ENV === "test",
+  message: {
+    error: { code: "RATE_LIMITED", message: "Too many requests. Try again later." },
+  },
+});

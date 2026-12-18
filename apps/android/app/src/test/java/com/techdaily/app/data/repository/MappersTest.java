@@ -3,15 +3,18 @@ package com.techdaily.app.data.repository;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.techdaily.app.data.remote.ApiDtos;
+import com.techdaily.app.model.ActivityEntry;
 import com.techdaily.app.model.Bookmark;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.DailyContent;
 import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
+import com.techdaily.app.model.ProgressOverview;
 import com.techdaily.app.model.QuizAttempt;
 import com.techdaily.app.model.QuizQuestionResult;
 import com.techdaily.app.model.QuizResult;
@@ -108,6 +111,7 @@ public class MappersTest {
         assertTrue(Mappers.toQuizQuestions(null).isEmpty());
         assertTrue(Mappers.toQuizOptions(null).isEmpty());
         assertTrue(Mappers.toQuizQuestionResults(null).isEmpty());
+        assertTrue(Mappers.toActivityEntries(null).isEmpty());
     }
 
     @Test
@@ -199,6 +203,7 @@ public class MappersTest {
         dto.keyTakeaway = "Takeaway";
         dto.estimatedReadMinutes = 4;
         dto.bookmarkId = "bookmark-1";
+        dto.sourceUrl = "https://github.com/acme/indexes";
 
         Insight insight = Mappers.toInsight(dto);
 
@@ -206,7 +211,20 @@ public class MappersTest {
         assertEquals("Databases", insight.getCategory().getName());
         assertEquals("Body", insight.getBody());
         assertEquals(4, insight.getEstimatedReadMinutes());
+        assertEquals("https://github.com/acme/indexes", insight.getSourceUrl());
         assertTrue(insight.isBookmarked());
+    }
+
+    @Test
+    public void fallsBackToTheUrlInsideTheRealWorldApplication() {
+        ApiDtos.Insight dto = new ApiDtos.Insight();
+        dto.id = "insight-1";
+        dto.title = "Indexes";
+        dto.realWorldApplication = "Explore the source at https://github.com/acme/indexes. Topics: sql.";
+
+        Insight insight = Mappers.toInsight(dto);
+
+        assertEquals("https://github.com/acme/indexes", insight.getSourceUrl());
     }
 
     @Test
@@ -292,5 +310,74 @@ public class MappersTest {
         dto.discussionUrl = "https://news.ycombinator.com/item?id=7";
 
         assertEquals("https://example.com/article", Mappers.toNewsItem(dto).getBestLink());
+    }
+
+    @Test
+    public void mapsProgressOverviewWithStreakAndPeriods() {
+        ApiDtos.Streak streak = new ApiDtos.Streak();
+        streak.current = 3;
+        streak.longest = 7;
+        streak.lastActivityDate = "2026-12-18";
+        streak.activeToday = true;
+
+        ApiDtos.ProgressTotals totals = new ApiDtos.ProgressTotals();
+        totals.activeDays = 12;
+        totals.challengesCompleted = 5;
+        totals.quizzesCompleted = 4;
+        totals.quizAveragePercent = 75;
+
+        ApiDtos.ProgressPeriod week = new ApiDtos.ProgressPeriod();
+        week.startDate = "2026-12-14";
+        week.endDate = "2026-12-20";
+        week.activeDays = 2;
+        week.challengesCompleted = 1;
+        week.quizzesCompleted = 1;
+
+        ApiDtos.ProgressOverview dto = new ApiDtos.ProgressOverview();
+        dto.timezone = "Asia/Manila";
+        dto.today = "2026-12-18";
+        dto.streak = streak;
+        dto.totals = totals;
+        dto.thisWeek = week;
+        dto.thisMonth = week;
+
+        ProgressOverview overview = Mappers.toProgressOverview(dto);
+
+        assertEquals("Asia/Manila", overview.getTimezone());
+        assertEquals(3, overview.getStreak().getCurrent());
+        assertEquals(7, overview.getStreak().getLongest());
+        assertTrue(overview.getStreak().isActiveToday());
+        assertEquals(12, overview.getActiveDays());
+        assertEquals(5, overview.getChallengesCompleted());
+        assertEquals(Integer.valueOf(75), overview.getQuizAveragePercent());
+        assertEquals(2, overview.getThisWeek().getActiveDays());
+        assertEquals("2026-12-14", overview.getThisWeek().getStartDate());
+    }
+
+    @Test
+    public void toleratesMissingProgressFields() {
+        ProgressOverview overview = Mappers.toProgressOverview(null);
+
+        assertEquals(0, overview.getStreak().getCurrent());
+        assertEquals(0, overview.getActiveDays());
+        assertNull(overview.getQuizAveragePercent());
+        assertEquals(0, overview.getThisMonth().getQuizzesCompleted());
+    }
+
+    @Test
+    public void mapsActivityEntries() {
+        ApiDtos.ActivityItem dto = new ApiDtos.ActivityItem();
+        dto.id = "activity-1";
+        dto.activityType = ActivityEntry.TYPE_QUIZ;
+        dto.activityDate = "2026-12-18";
+        dto.title = "Indexes";
+        dto.detail = "3 of 4 correct";
+
+        ActivityEntry entry = Mappers.toActivityEntry(dto);
+
+        assertEquals("activity-1", entry.getId());
+        assertFalse(entry.isChallenge());
+        assertEquals("Indexes", entry.getTitle());
+        assertEquals("3 of 4 correct", entry.getDetail());
     }
 }

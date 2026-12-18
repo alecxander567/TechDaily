@@ -2,6 +2,7 @@ package com.techdaily.app.ui.home;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -15,12 +16,14 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.color.MaterialColors;
 import com.techdaily.app.R;
 import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentHomeBinding;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
+import com.techdaily.app.model.Streak;
 import com.techdaily.app.ui.news.NewsAdapter;
 import com.techdaily.app.viewmodel.HomeViewModel;
 
@@ -64,6 +67,8 @@ public class HomeFragment extends Fragment {
                 navigate(R.id.action_homeFragment_to_insightListFragment));
         binding.bookmarksCard.setOnClickListener(clicked ->
                 navigate(R.id.action_homeFragment_to_bookmarkListFragment));
+        binding.progressCard.setOnClickListener(clicked ->
+                navigate(R.id.action_homeFragment_to_progressFragment));
         binding.todayOpenButton.setOnClickListener(clicked -> openTodayChallenge());
         binding.todayInsightOpenButton.setOnClickListener(clicked -> openTodayInsight());
 
@@ -82,6 +87,12 @@ public class HomeFragment extends Fragment {
         });
         viewModel.getTodayChallenge().observe(getViewLifecycleOwner(), this::renderToday);
         viewModel.getTodayInsight().observe(getViewLifecycleOwner(), this::renderTodayInsight);
+        viewModel.getStreak().observe(getViewLifecycleOwner(), this::renderStreak);
+        viewModel.getStreakError().observe(getViewLifecycleOwner(), message -> {
+            if (message != null) {
+                renderStreakUnavailable();
+            }
+        });
 
         viewModel.getNewsLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.newsProgress.setVisibility(
@@ -131,6 +142,42 @@ public class HomeFragment extends Fragment {
         arguments.putString(ARG_CHALLENGE_ID, todayChallenge.getId());
         NavHostFragment.findNavController(this)
                 .navigate(R.id.action_homeFragment_to_challengeDetailFragment, arguments);
+    }
+
+    /** Colored flame while the streak is alive, gray once it is not counted. */
+    private void renderStreak(@Nullable Streak streak) {
+        if (binding == null) {
+            return;
+        }
+        boolean active = streak != null && streak.isActiveToday();
+        int color = MaterialColors.getColor(binding.streakFlame,
+                active ? androidx.appcompat.R.attr.colorPrimary
+                        : com.google.android.material.R.attr.colorOnSurfaceVariant);
+        binding.streakFlame.setImageTintList(ColorStateList.valueOf(color));
+        binding.streakText.setTextColor(color);
+
+        if (streak == null) {
+            binding.streakText.setText(R.string.streak_none);
+            binding.streakBest.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.streakText.setText(getResources().getQuantityString(
+                R.plurals.streak_days_label, streak.getCurrent(), streak.getCurrent()));
+        binding.streakBest.setVisibility(View.VISIBLE);
+        binding.streakBest.setText(getString(R.string.streak_longest, streak.getLongest()));
+    }
+
+    private void renderStreakUnavailable() {
+        if (binding == null) {
+            return;
+        }
+        int gray = MaterialColors.getColor(binding.streakFlame,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        binding.streakFlame.setImageTintList(ColorStateList.valueOf(gray));
+        binding.streakText.setTextColor(gray);
+        binding.streakText.setText(R.string.streak_unavailable);
+        binding.streakBest.setVisibility(View.GONE);
     }
 
     private void renderTodayInsight(@Nullable Insight insight) {

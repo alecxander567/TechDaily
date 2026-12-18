@@ -68,6 +68,14 @@ public final class ChallengeRepository {
                 body -> Mappers.toAttempt(body.attempt));
     }
 
+    public void reviewAttempt(@NonNull String challengeId, @NonNull String languageId,
+                              @NonNull RepositoryCallback<ChallengeAttempt> callback) {
+        ApiDtos.CompleteChallengeRequest request = new ApiDtos.CompleteChallengeRequest();
+        request.languageId = languageId;
+        RemoteCalls.enqueue(api.reviewAttempt(challengeId, request), callback,
+                body -> Mappers.toAttempt(body.attempt));
+    }
+
     public void getAttemptHistory(int page, int limit,
                                   @NonNull RepositoryCallback<List<ChallengeAttempt>> callback) {
         RemoteCalls.enqueue(api.getAttemptHistory(page, limit), callback,

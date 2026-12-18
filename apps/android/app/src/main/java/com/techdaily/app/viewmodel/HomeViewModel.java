@@ -7,11 +7,13 @@ import androidx.lifecycle.ViewModel;
 
 import com.techdaily.app.data.repository.DailyContentRepository;
 import com.techdaily.app.data.repository.NewsRepository;
+import com.techdaily.app.data.repository.ProgressRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.DailyContent;
 import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
+import com.techdaily.app.model.Streak;
 
 import java.util.List;
 
@@ -21,11 +23,14 @@ public class HomeViewModel extends ViewModel {
     private final DailyContentRepository dailyContentRepository =
             AppContainer.get().dailyContentRepository();
     private final NewsRepository newsRepository = AppContainer.get().newsRepository();
+    private final ProgressRepository progressRepository = AppContainer.get().progressRepository();
 
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
     private final MutableLiveData<Insight> todayInsight = new MutableLiveData<>(null);
+    private final MutableLiveData<Streak> streak = new MutableLiveData<>(null);
+    private final MutableLiveData<String> streakError = new MutableLiveData<>(null);
 
     private final MutableLiveData<Boolean> newsLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> newsError = new MutableLiveData<>(null);
@@ -52,6 +57,16 @@ public class HomeViewModel extends ViewModel {
     }
 
     @NonNull
+    public LiveData<Streak> getStreak() {
+        return streak;
+    }
+
+    @NonNull
+    public LiveData<String> getStreakError() {
+        return streakError;
+    }
+
+    @NonNull
     public LiveData<Boolean> getNewsLoading() {
         return newsLoading;
     }
@@ -69,6 +84,7 @@ public class HomeViewModel extends ViewModel {
     public void load() {
         loadDailyContent();
         loadNews();
+        loadStreak();
     }
 
     private void loadDailyContent() {
@@ -95,6 +111,19 @@ public class HomeViewModel extends ViewModel {
                 news.setValue(result.getData());
             } else {
                 newsError.setValue(result.getError());
+            }
+        });
+    }
+
+    /** The streak is a small Home decoration, so failures only gray it out. */
+    private void loadStreak() {
+        streakError.setValue(null);
+        progressRepository.getStreak(result -> {
+            if (result.isSuccess()) {
+                streak.setValue(result.getData());
+            } else {
+                streak.setValue(null);
+                streakError.setValue(result.getError());
             }
         });
     }

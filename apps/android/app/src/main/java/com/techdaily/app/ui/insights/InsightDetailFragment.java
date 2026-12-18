@@ -1,5 +1,8 @@
 package com.techdaily.app.ui.insights;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -27,6 +30,8 @@ public class InsightDetailFragment extends Fragment {
     private InsightDetailViewModel viewModel;
     @Nullable
     private String insightId;
+    @Nullable
+    private Insight currentInsight;
 
     @Nullable
     @Override
@@ -48,6 +53,7 @@ public class InsightDetailFragment extends Fragment {
         }
 
         binding.bookmarkButton.setOnClickListener(clicked -> viewModel.toggleBookmark());
+        binding.viewArticleButton.setOnClickListener(clicked -> openFullArticle());
         binding.quizButton.setOnClickListener(clicked -> openQuiz());
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
@@ -60,12 +66,34 @@ public class InsightDetailFragment extends Fragment {
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
         viewModel.getInsight().observe(getViewLifecycleOwner(), this::renderInsight);
-        viewModel.getBookmarkId().observe(getViewLifecycleOwner(), bookmarkId ->
-                binding.bookmarkButton.setText(bookmarkId == null
-                        ? R.string.save_bookmark_action
-                        : R.string.remove_bookmark_action));
+        viewModel.getBookmarkId().observe(getViewLifecycleOwner(), this::renderBookmark);
 
         viewModel.load(insightId);
+    }
+
+    /** The bookmark is a toggle icon; its icon and description show the current state. */
+    private void renderBookmark(@Nullable String bookmarkId) {
+        if (binding == null) {
+            return;
+        }
+        boolean saved = bookmarkId != null && !bookmarkId.isEmpty();
+        binding.bookmarkButton.setIconResource(
+                saved ? R.drawable.ic_bookmark : R.drawable.ic_bookmark_outline);
+        binding.bookmarkButton.setContentDescription(getString(
+                saved ? R.string.remove_bookmark_action : R.string.save_bookmark_action));
+    }
+
+    /** Opens the original article/repository page in a browser when one is known. */
+    private void openFullArticle() {
+        String url = currentInsight != null ? currentInsight.getSourceUrl() : null;
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException error) {
+            MessageDialog.show(this, getString(R.string.no_browser_error));
+        }
     }
 
     private void openQuiz() {
@@ -78,9 +106,11 @@ public class InsightDetailFragment extends Fragment {
                 .navigate(R.id.action_insightDetailFragment_to_quizFragment, arguments);
     }
 
-    private void renderInsight(@Nullable Insight insight) {        if (binding == null || insight == null) {
+    private void renderInsight(@Nullable Insight insight) {
+        if (binding == null || insight == null) {
             return;
         }
+        currentInsight = insight;
 
         binding.insightTitle.setText(insight.getTitle());
         binding.insightMeta.setText(getString(
@@ -92,6 +122,10 @@ public class InsightDetailFragment extends Fragment {
                         insight.getEstimatedReadMinutes())));
         binding.insightIntroduction.setText(insight.getIntroduction());
         binding.insightBody.setText(valueOrEmpty(insight.getBody()));
+
+        String sourceUrl = insight.getSourceUrl();
+        binding.viewArticleButton.setVisibility(
+                sourceUrl != null && !sourceUrl.isEmpty() ? View.VISIBLE : View.GONE);
 
         renderSection(insight.getPracticalExample(),
                 binding.exampleTitle, binding.insightExample);

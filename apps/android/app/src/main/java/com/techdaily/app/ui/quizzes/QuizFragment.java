@@ -62,12 +62,21 @@ public class QuizFragment extends Fragment {
 
         binding.submitButton.setOnClickListener(clicked -> viewModel.submit());
         binding.retryButton.setOnClickListener(clicked -> viewModel.restart(insightId));
+        binding.unavailableRetryButton.setOnClickListener(clicked -> viewModel.restart(insightId));
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), this::renderBusy);
         viewModel.getSubmitting().observe(getViewLifecycleOwner(), submitting -> {
             renderBusy(Boolean.TRUE.equals(submitting)
                     || Boolean.TRUE.equals(viewModel.getLoading().getValue()));
             updateSubmitState();
+        });
+        viewModel.getUnavailable().observe(getViewLifecycleOwner(), unavailable -> {
+            boolean isUnavailable = Boolean.TRUE.equals(unavailable);
+            binding.quizUnavailableSection.setVisibility(isUnavailable ? View.VISIBLE : View.GONE);
+            if (isUnavailable) {
+                binding.questionList.setVisibility(View.GONE);
+                binding.submitButton.setVisibility(View.GONE);
+            }
         });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
@@ -87,6 +96,9 @@ public class QuizFragment extends Fragment {
         if (binding == null || attempt == null) {
             return;
         }
+        binding.quizUnavailableSection.setVisibility(View.GONE);
+        binding.questionList.setVisibility(View.VISIBLE);
+        binding.submitButton.setVisibility(View.VISIBLE);
         questionAdapter.submitList(attempt.getQuestions(), viewModel.getSelections());
         updateSubmitState();
     }

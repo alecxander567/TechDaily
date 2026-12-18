@@ -1,6 +1,7 @@
 import { AppError } from "../../shared/errors/app-error";
 import { toDeliveryQuestion } from "../../shared/types/quiz";
 import { paginated, type Pagination } from "../../shared/utils/pagination";
+import { activityDateForUser } from "../progress/activity";
 import { quizGenerationService } from "./quiz-generation.service";
 import type { SubmitQuizAttemptInput } from "./quizzes.schema";
 import { quizzesRepository, type QuizAttemptWithResponses } from "./quizzes.repository";
@@ -137,7 +138,11 @@ export const quizzesService = {
     });
 
     const score = evaluated.filter((response) => response.isCorrect).length;
-    const submitted = await quizzesRepository.submitAttempt(attemptId, score, evaluated);
+    const activityDate = await activityDateForUser(userId);
+    const submitted = await quizzesRepository.submitAttempt(attemptId, score, evaluated, {
+      userId,
+      activityDate,
+    });
     return toResult(submitted);
   },
 

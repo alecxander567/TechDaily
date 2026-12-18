@@ -35,7 +35,7 @@ export const dailyContentService = {
       try {
         insight = await insightGenerationService.ensureForDate(contentDate);
       } catch (error) {
-        // The challenge must still load when the GitHub-sourced insight fails.
+        // The challenge must still load when the AI-generated insight fails.
         console.warn(
           "Could not generate today's insight:",
           error instanceof Error ? error.message : error,

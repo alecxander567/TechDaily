@@ -5,6 +5,7 @@ import {
   challengeDetailInclude,
   challengeSummaryInclude,
 } from "../../shared/types/challenge";
+import { recordCompletedActivity } from "../progress/activity";
 
 const publishedWhere = { status: "PUBLISHED" } as const;
 
@@ -51,6 +52,22 @@ export const challengesRepository = {
     });
   },
 
+  /** Attempt plus the full challenge text, used to build the AI review prompt. */
+  findAttemptForReview(userId: string, challengeId: string, languageId: string) {
+    return prisma.userChallengeAttempt.findUnique({
+      where: { userId_challengeId_languageId: { userId, challengeId, languageId } },
+      include: { challenge: true, language: true },
+    });
+  },
+
+  updateReview(attemptId: string, verdict: "CORRECT" | "INCORRECT", feedback: string) {
+    return prisma.userChallengeAttempt.update({
+      where: { id: attemptId },
+      data: { verdict, reviewFeedback: feedback, reviewedAt: new Date() },
+      include: attemptInclude,
+    });
+  },
+
   listAttemptsForChallenge(userId: string, challengeId: string) {
     return prisma.userChallengeAttempt.findMany({
       where: { userId, challengeId },
@@ -68,11 +85,29 @@ export const challengesRepository = {
     });
   },
 
-  completeAttempt(userId: string, challengeId: string, languageId: string) {
-    return prisma.userChallengeAttempt.update({
-      where: { userId_challengeId_languageId: { userId, challengeId, languageId } },
-      data: { status: "COMPLETED", completedAt: new Date() },
-      include: attemptInclude,
+  /**
+   * Completes the attempt (only the first time) and records the day's activity
+   * in the same transaction, so progress can never miss a completion.
+   */
+  completeAttempt(userId: string, challengeId: string, languageId: string, activityDate: Date) {
+    return prisma.$transaction(async (tx) => {
+      const now = new Date();
+      await tx.userChallengeAttempt.updateMany({
+        where: { userId, challengeId, languageId, status: "IN_PROGRESS" },
+        data: { status: "COMPLETED", completedAt: now },
+      });
+      const attempt = await tx.userChallengeAttempt.findUniqueOrThrow({
+        where: { userId_challengeId_languageId: { userId, challengeId, languageId } },
+        include: attemptInclude,
+      });
+      await recordCompletedActivity(tx, {
+        userId,
+        activityType: "CHALLENGE_COMPLETED",
+        referenceId: attempt.id,
+        activityDate,
+        completedAt: attempt.completedAt ?? now,
+      });
+      return attempt;
     });
   },
 

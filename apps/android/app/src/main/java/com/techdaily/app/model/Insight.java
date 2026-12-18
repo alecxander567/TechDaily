@@ -26,12 +26,15 @@ public final class Insight {
     private final String publishedAt;
     @Nullable
     private final String bookmarkId;
+    @Nullable
+    private final String sourceUrl;
 
     public Insight(@NonNull String id, @NonNull String title, @NonNull InsightCategory category,
                    @NonNull String introduction, @Nullable String body,
                    @Nullable String practicalExample, @Nullable String realWorldApplication,
                    @Nullable String keyTakeaway, int estimatedReadMinutes,
-                   @Nullable String publishedAt, @Nullable String bookmarkId) {
+                   @Nullable String publishedAt, @Nullable String bookmarkId,
+                   @Nullable String sourceUrl) {
         this.id = id;
         this.title = title;
         this.category = category;
@@ -43,6 +46,7 @@ public final class Insight {
         this.estimatedReadMinutes = estimatedReadMinutes;
         this.publishedAt = publishedAt;
         this.bookmarkId = bookmarkId;
+        this.sourceUrl = sourceUrl;
     }
 
     @NonNull
@@ -97,6 +101,11 @@ public final class Insight {
     @Nullable
     public String getBookmarkId() {
         return bookmarkId;
+    }
+
+    @Nullable
+    public String getSourceUrl() {
+        return sourceUrl;
     }
 
     public boolean isBookmarked() {

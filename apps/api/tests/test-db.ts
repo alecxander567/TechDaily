@@ -8,6 +8,7 @@ export async function resetDatabase(): Promise<void> {
     return;
   }
 
+  await prisma.dailyActivity.deleteMany();
   await prisma.dailyContent.deleteMany();
   await prisma.bookmark.deleteMany();
   await prisma.techNewsItem.deleteMany();

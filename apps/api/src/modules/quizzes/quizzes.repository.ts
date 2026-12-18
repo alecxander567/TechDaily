@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../../database/prisma";
 import { quizQuestionInclude } from "../../shared/types/quiz";
 import type { Pagination } from "../../shared/utils/pagination";
+import { recordCompletedActivity } from "../progress/activity";
 import type { GeneratedQuiz } from "./quiz-generation";
 
 const attemptWithResponsesInclude = {
@@ -111,14 +112,22 @@ export const quizzesRepository = {
     attemptId: string,
     score: number,
     responses: { questionId: string; selectedOptionId: string; isCorrect: boolean }[],
+    activity: { userId: string; activityDate: Date },
   ) {
     return prisma.$transaction(async (tx) => {
       await tx.quizResponse.createMany({
         data: responses.map((response) => ({ quizAttemptId: attemptId, ...response })),
       });
-      await tx.quizAttempt.update({
+      const attempt = await tx.quizAttempt.update({
         where: { id: attemptId },
         data: { score, submittedAt: new Date() },
+      });
+      await recordCompletedActivity(tx, {
+        userId: activity.userId,
+        activityType: "QUIZ_COMPLETED",
+        referenceId: attemptId,
+        activityDate: activity.activityDate,
+        completedAt: attempt.submittedAt ?? new Date(),
       });
       return tx.quizAttempt.findUniqueOrThrow({
         where: { id: attemptId },

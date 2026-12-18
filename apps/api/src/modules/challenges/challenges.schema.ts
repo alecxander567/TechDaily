@@ -16,4 +16,8 @@ export const completeChallengeSchema = z.object({
   languageId: z.uuid(),
 });
 
+export const reviewAttemptSchema = z.object({
+  languageId: z.uuid(),
+});
+
 export type SaveAttemptInput = z.infer<typeof saveAttemptSchema>;

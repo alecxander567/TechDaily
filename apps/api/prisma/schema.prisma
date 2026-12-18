@@ -44,10 +44,22 @@ enum AttemptStatus {
   COMPLETED
 }
 
+// Result of the AI review of a submitted solution.
+enum SolutionVerdict {
+  CORRECT
+  INCORRECT
+}
+
 enum InsightStatus {
   DRAFT
   PUBLISHED
   ARCHIVED
+}
+
+// Kinds of completed daily activity that count toward streaks and history.
+enum ActivityType {
+  CHALLENGE_COMPLETED
+  QUIZ_COMPLETED
 }
 
 // Mirrors the daily content lifecycle in Architecture.md section 10.
@@ -76,6 +88,7 @@ model User {
   challengeAttempts UserChallengeAttempt[]
   bookmarks         Bookmark[]
   quizAttempts      QuizAttempt[]
+  dailyActivities   DailyActivity[]
 
   @@map("users")
 }
@@ -186,6 +199,10 @@ model UserChallengeAttempt {
   languageId   String        @map("language_id")
   solutionText String        @map("solution_text") @db.Text
   status       AttemptStatus @default(IN_PROGRESS)
+  // AI review of the solution. Null until the user checks it.
+  verdict        SolutionVerdict?
+  reviewFeedback String?         @map("review_feedback") @db.Text
+  reviewedAt     DateTime?       @map("reviewed_at")
   startedAt    DateTime      @default(now()) @map("started_at")
   completedAt  DateTime?     @map("completed_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
@@ -248,6 +265,8 @@ model TechInsight {
   status               InsightStatus @default(DRAFT)
   // Provenance for generated insights, for example github-daily:2026-12-15.
   sourceKey            String?       @unique @map("source_key")
+  // Original article/repository page, used by the client's "View full article".
+  sourceUrl            String?       @map("source_url") @db.Text
   publishedAt          DateTime?     @map("published_at")
   createdAt            DateTime      @default(now()) @map("created_at")
   updatedAt            DateTime      @updatedAt @map("updated_at")
@@ -368,4 +387,23 @@ model QuizResponse {
   @@unique([quizAttemptId, questionId])
   @@index([questionId])
   @@map("quiz_responses")
+}
+
+// One row per completed challenge attempt or submitted quiz attempt. The date
+// is the user's calendar date (their preferences timezone) at completion time,
+// stored at UTC midnight like other DATE columns. The unique constraint makes
+// recording idempotent when a request is retried.
+model DailyActivity {
+  id           String       @id @default(uuid())
+  userId       String       @map("user_id")
+  activityDate DateTime     @map("activity_date") @db.Date
+  activityType ActivityType @map("activity_type")
+  referenceId  String       @map("reference_id")
+  completedAt  DateTime     @default(now()) @map("completed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityType, referenceId])
+  @@index([userId, activityDate])
+  @@map("daily_activities")
 }

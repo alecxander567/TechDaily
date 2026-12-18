@@ -10,8 +10,13 @@ import { hasTestDatabase, resetDatabase } from "./test-db";
 vi.mock("../src/modules/challenges/challenge-generation.service", () => ({
   challengeGenerationService: { ensureForDate: vi.fn().mockResolvedValue(null) },
 }));
+// Solution review uses the same provider factory; individual tests inject a fake.
+vi.mock("../src/integrations/ai/ai-provider.factory", () => ({
+  getAiProvider: vi.fn(),
+}));
 
 import { challengeGenerationService } from "../src/modules/challenges/challenge-generation.service";
+import { getAiProvider } from "../src/integrations/ai/ai-provider.factory";
 
 async function registerUser(email: string): Promise<string> {
   const response = await request(app)
@@ -226,6 +231,83 @@ describe.skipIf(!hasTestDatabase)("coding challenges", () => {
       status: "COMPLETED",
       challenge: { title: "Two Sum" },
     });
+  });
+
+  it("reviews a saved solution with the AI provider and stores the verdict", async () => {
+    const token = await registerUser("review@test.techdaily");
+    const stranger = await registerUser("review-stranger@test.techdaily");
+    const challenge = await createChallenge();
+
+    const missing = await request(app)
+      .post(`/api/v1/challenges/${challenge.id}/review`)
+      .set(auth(token))
+      .send({ languageId });
+    expect(missing.status).toBe(404);
+
+    await request(app)
+      .put(`/api/v1/challenges/${challenge.id}/attempt`)
+      .set(auth(token))
+      .send({ languageId, solutionText: "for (int i = 0; i < n; i++) return i;" });
+
+    vi.mocked(getAiProvider).mockReturnValue({
+      name: "fake",
+      complete: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          verdict: "CORRECT",
+          feedback:
+            "Nice work: the loop returns the expected index. Keep the early return for clarity.",
+        }),
+      ),
+    });
+
+    const reviewed = await request(app)
+      .post(`/api/v1/challenges/${challenge.id}/review`)
+      .set(auth(token))
+      .send({ languageId });
+    expect(reviewed.status).toBe(200);
+    expect(reviewed.body.attempt).toMatchObject({
+      verdict: "CORRECT",
+      reviewFeedback: expect.stringContaining("Nice work"),
+    });
+
+    const history = await request(app)
+      .get(`/api/v1/challenges/${challenge.id}/attempt`)
+      .set(auth(token));
+    expect(history.body.attempts[0]).toMatchObject({ verdict: "CORRECT" });
+
+    // Another user has no attempt to review, so the owner's solution stays private.
+    const foreign = await request(app)
+      .post(`/api/v1/challenges/${challenge.id}/review`)
+      .set(auth(stranger))
+      .send({ languageId });
+    expect(foreign.status).toBe(404);
+  });
+
+  it("maps review failures to 503 and leaves the attempt unreviewed", async () => {
+    const token = await registerUser("review-fail@test.techdaily");
+    const challenge = await createChallenge();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    await request(app)
+      .put(`/api/v1/challenges/${challenge.id}/attempt`)
+      .set(auth(token))
+      .send({ languageId, solutionText: "return 0;" });
+
+    vi.mocked(getAiProvider).mockReturnValue({
+      name: "fake",
+      complete: vi.fn().mockResolvedValue("not json"),
+    });
+
+    const failed = await request(app)
+      .post(`/api/v1/challenges/${challenge.id}/review`)
+      .set(auth(token))
+      .send({ languageId });
+    expect(failed.status).toBe(503);
+
+    const attempt = await prisma.userChallengeAttempt.findFirstOrThrow({
+      where: { challengeId: challenge.id },
+    });
+    expect(attempt.verdict).toBeNull();
   });
 
   it("returns today's published daily content in the content timezone", async () => {

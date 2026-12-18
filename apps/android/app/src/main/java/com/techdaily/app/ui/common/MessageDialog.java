@@ -21,8 +21,14 @@ public final class MessageDialog extends DialogFragment {
 
     private static final String TAG = "MessageDialog";
     private static final String ARG_MESSAGE = "message";
+    private static final String ARG_TITLE = "title";
 
     public static void show(@NonNull Fragment host, @Nullable String message) {
+        show(host, null, message);
+    }
+
+    public static void show(@NonNull Fragment host, @Nullable String title,
+                            @Nullable String message) {
         if (message == null || message.trim().isEmpty()) {
             return;
         }
@@ -35,6 +41,9 @@ public final class MessageDialog extends DialogFragment {
         MessageDialog dialog = new MessageDialog();
         Bundle arguments = new Bundle();
         arguments.putString(ARG_MESSAGE, message);
+        if (title != null && !title.trim().isEmpty()) {
+            arguments.putString(ARG_TITLE, title);
+        }
         dialog.setArguments(arguments);
         dialog.show(manager, TAG);
     }
@@ -43,9 +52,13 @@ public final class MessageDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         String message = getArguments() != null ? getArguments().getString(ARG_MESSAGE) : null;
-        return new MaterialAlertDialogBuilder(requireContext())
+        String title = getArguments() != null ? getArguments().getString(ARG_TITLE) : null;
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setMessage(message != null ? message : getString(R.string.generic_error))
-                .setPositiveButton(R.string.alert_ok_action, null)
-                .create();
+                .setPositiveButton(R.string.alert_ok_action, null);
+        if (title != null) {
+            builder.setTitle(title);
+        }
+        return builder.create();
     }
 }

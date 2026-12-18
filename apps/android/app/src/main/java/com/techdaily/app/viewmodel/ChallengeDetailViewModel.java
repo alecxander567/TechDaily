@@ -29,6 +29,7 @@ public class ChallengeDetailViewModel extends ViewModel {
     private final MutableLiveData<Integer> remainingHints = new MutableLiveData<>(0);
     private final MutableLiveData<String> referenceSolution = new MutableLiveData<>(null);
     private final MutableLiveData<List<ChallengeAttempt>> attempts = new MutableLiveData<>(null);
+    private final MutableLiveData<ChallengeAttempt> reviewResult = new MutableLiveData<>(null);
 
     private final List<ChallengeHint> allHints = new ArrayList<>();
 
@@ -75,6 +76,16 @@ public class ChallengeDetailViewModel extends ViewModel {
     @NonNull
     public LiveData<List<ChallengeAttempt>> getAttempts() {
         return attempts;
+    }
+
+    @NonNull
+    public LiveData<ChallengeAttempt> getReviewResult() {
+        return reviewResult;
+    }
+
+    /** One-shot event: the fragment shows the verdict once and consumes it. */
+    public void consumeReview() {
+        reviewResult.setValue(null);
     }
 
     public void load(@NonNull String challengeId) {
@@ -147,14 +158,25 @@ public class ChallengeDetailViewModel extends ViewModel {
         saving.setValue(true);
         error.setValue(null);
         message.setValue(null);
+        reviewResult.setValue(null);
         challengeRepository.saveAttempt(challengeId, languageId, solutionText, result -> {
-            saving.setValue(false);
-            if (result.isSuccess()) {
-                upsertAttempt(result.getData());
-                message.setValue("Solution saved");
-            } else {
+            if (!result.isSuccess()) {
+                saving.setValue(false);
                 error.setValue(result.getError());
+                return;
             }
+
+            upsertAttempt(result.getData());
+            // Check the saved solution immediately so the user gets a verdict modal.
+            challengeRepository.reviewAttempt(challengeId, languageId, review -> {
+                saving.setValue(false);
+                if (review.isSuccess()) {
+                    upsertAttempt(review.getData());
+                    reviewResult.setValue(review.getData());
+                } else {
+                    error.setValue(review.getError());
+                }
+            });
         });
     }
 

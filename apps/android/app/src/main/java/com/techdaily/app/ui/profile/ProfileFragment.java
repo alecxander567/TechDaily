@@ -13,8 +13,10 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.R;
 import com.techdaily.app.ui.common.MessageDialog;
+import com.techdaily.app.ui.progress.ProgressSectionBinder;
 import com.techdaily.app.databinding.FragmentProfileBinding;
 import com.techdaily.app.viewmodel.ProfileViewModel;
+import com.techdaily.app.viewmodel.ProgressViewModel;
 
 public class ProfileFragment extends Fragment {
 
@@ -70,6 +72,12 @@ public class ProfileFragment extends Fragment {
         });
 
         viewModel.load();
+
+        // The learning progress section is shown inline instead of behind a button.
+        ProgressViewModel progressViewModel =
+                new ViewModelProvider(this).get(ProgressViewModel.class);
+        new ProgressSectionBinder(this, binding.progressSection, progressViewModel,
+                R.id.action_profileFragment_to_activityHistoryFragment).bind();
     }
 
     @Override

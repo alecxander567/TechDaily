@@ -68,6 +68,10 @@ public interface ApiService {
     Call<ApiDtos.AttemptResponse> completeChallenge(@Path("challengeId") String challengeId,
                                                    @Body ApiDtos.CompleteChallengeRequest request);
 
+    @POST("challenges/{challengeId}/review")
+    Call<ApiDtos.AttemptResponse> reviewAttempt(@Path("challengeId") String challengeId,
+                                               @Body ApiDtos.CompleteChallengeRequest request);
+
     @GET("challenges/attempts")
     Call<ApiDtos.AttemptHistoryResponse> getAttemptHistory(@Query("page") int page,
                                                           @Query("limit") int limit);
@@ -102,4 +106,14 @@ public interface ApiService {
     @POST("quiz-attempts/{attemptId}/submit")
     Call<ApiDtos.QuizResultResponse> submitQuizAttempt(@Path("attemptId") String attemptId,
                                                       @Body ApiDtos.SubmitQuizRequest request);
+
+    @GET("progress/overview")
+    Call<ApiDtos.ProgressOverviewResponse> getProgressOverview();
+
+    @GET("progress/history")
+    Call<ApiDtos.ProgressHistoryResponse> getProgressHistory(@Query("page") int page,
+                                                            @Query("limit") int limit);
+
+    @GET("progress/streak")
+    Call<ApiDtos.StreakResponse> getProgressStreak();
 }
