@@ -31,6 +31,15 @@ export const challengesRepository = {
     });
   },
 
+  /** Most recent published challenge, used when today's generation fails. */
+  findLatestPublished() {
+    return prisma.codingChallenge.findFirst({
+      where: publishedWhere,
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      include: challengeDetailInclude,
+    });
+  },
+
   listHints(challengeId: string) {
     return prisma.challengeHint.findMany({
       where: { challengeId },

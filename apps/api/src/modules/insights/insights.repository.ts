@@ -34,6 +34,15 @@ export const insightsRepository = {
     });
   },
 
+  /** Most recent published insight, used when today's generation fails. */
+  findLatestPublished() {
+    return prisma.techInsight.findFirst({
+      where: publishedWhere,
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      include: insightSummaryInclude,
+    });
+  },
+
   listCategoriesWithPublishedCount() {
     return prisma.techCategory.findMany({
       orderBy: { name: "asc" },

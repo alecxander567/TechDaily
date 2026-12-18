@@ -3,7 +3,9 @@ import { toChallengeDetail } from "../../shared/types/challenge";
 import { toInsightDetail } from "../../shared/types/insight";
 import { calendarDateToUtc, dateInTimeZone } from "../../shared/utils/date";
 import { challengeGenerationService } from "../challenges/challenge-generation.service";
+import { challengesRepository } from "../challenges/challenges.repository";
 import { insightGenerationService } from "../insights/insight-generation.service";
+import { insightsRepository } from "../insights/insights.repository";
 import { dailyContentRepository } from "./daily-content.repository";
 
 export const dailyContentService = {
@@ -27,6 +29,8 @@ export const dailyContentService = {
           "Could not generate today's challenge:",
           error instanceof Error ? error.message : error,
         );
+        // Fall back to the latest published challenge instead of an empty day.
+        challenge = await challengesRepository.findLatestPublished();
       }
     }
 
@@ -40,6 +44,7 @@ export const dailyContentService = {
           "Could not generate today's insight:",
           error instanceof Error ? error.message : error,
         );
+        insight = await insightsRepository.findLatestPublished();
       }
     }
 

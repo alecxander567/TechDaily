@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { getAiProvider } from "../../integrations/ai/ai-provider.factory";
 import { AppError } from "../../shared/errors/app-error";
+import { runAuditedGeneration } from "../content-generation/generation-audit";
 import {
   buildQuizPrompt,
   parseGeneratedQuiz,
@@ -8,6 +9,8 @@ import {
   shuffleQuizOptions,
 } from "./quiz-generation";
 import { quizzesRepository } from "./quizzes.repository";
+
+const QUIZ_PROMPT_VERSION = 1;
 
 function isUniqueConstraintError(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -34,15 +37,26 @@ export const quizGenerationService = {
     try {
       const provider = getAiProvider();
       const prompt = buildQuizPrompt(insight);
-      const raw = await provider.complete(
-        [
-          { role: "system", content: prompt.system },
-          { role: "user", content: prompt.user },
-        ],
-        { temperature: 0.4, maxTokens: 8000 },
+
+      const quiz = await runAuditedGeneration(
+        {
+          contentDate: insight.publishedAt,
+          contentType: "QUIZ",
+          referenceId: insightId,
+          promptVersion: QUIZ_PROMPT_VERSION,
+        },
+        async () => {
+          const raw = await provider.complete(
+            [
+              { role: "system", content: prompt.system },
+              { role: "user", content: prompt.user },
+            ],
+            { temperature: 0.4, maxTokens: 8000 },
+          );
+          return shuffleQuizOptions(parseGeneratedQuiz(raw));
+        },
       );
 
-      const quiz = shuffleQuizOptions(parseGeneratedQuiz(raw));
       return await quizzesRepository.createQuiz(insightId, quiz);
     } catch (error) {
       if (isUniqueConstraintError(error)) {

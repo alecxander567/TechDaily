@@ -78,9 +78,9 @@ Development is divided into ten phases:
 4. **Daily Tech Insights** ✅ Complete — insight delivery, categories, history, bookmarks, Hacker News feed, and dynamic AI-generated daily insights.
 5. **Daily Knowledge Quizzes** ✅ Complete — AI-generated quizzes, answer submission, scoring, and explanations.
 6. **Learning Progress and Activity History** ✅ Complete — activity records, timezone-aware streaks, summaries, and progress screens.
-7. **AI Content Generation** — provider integration, structured prompts, validation, and admin review workflow.
+7. **AI Content Generation** ✅ Complete — structured prompts, validation, duplicate checks, audited generation runs, bounded retries, and fallback content.
 8. **Scheduling, Publishing, and Reminders** — scheduled generation, reliable publishing, and reminders.
-9. **Admin Content Management** — content review, editing, approval, rejection, and regeneration.
+9. **Admin Content Management** ❌ Removed — TechDaily has no admin access.
 10. **Quality Assurance and Deployment** — regression/security testing, Neon PostgreSQL validation, backend deployment, and Google Play distribution.
 
 Read `Architecture.md` for detailed tasks and exit criteria for every phase. Complete and validate one phase before moving to the next.
@@ -337,7 +337,7 @@ Not included initially:
 
 ## Current Project Status
 
-**Status:** Phases 1–6 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history).
+**Status:** Phases 1–7 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history; AI content generation). TechDaily has no admin access; admin content management was dropped.
 
 Phase 2 includes:
 
@@ -378,7 +378,15 @@ Phase 6 includes:
 - Progress overview, activity history, and streak APIs.
 - Android progress screen and full activity history screen, reached from Home and Profile.
 
-**Next milestone:** Phase 7 — AI Content Generation.
+Phase 7 includes:
+
+- Prompt-versioned AI generation for challenges, insights, and quizzes with Zod validation.
+- Duplicate-title rejection after normalization and bounded (one) retries.
+- `content_generation_runs` audit records for every generation attempt, including failures.
+- Latest-published fallback for daily content when the provider is unavailable.
+- Admin content management removed: TechDaily has no admin access.
+
+**Next milestone:** Phase 8 — Scheduling, Publishing, and Reminders.
 
 ## License
 

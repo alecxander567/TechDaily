@@ -62,6 +62,19 @@ enum ActivityType {
   QUIZ_COMPLETED
 }
 
+// AI content pipelines and their audit status.
+enum ContentType {
+  CHALLENGE
+  INSIGHT
+  QUIZ
+}
+
+enum GenerationStatus {
+  STARTED
+  SUCCEEDED
+  FAILED
+}
+
 // Mirrors the daily content lifecycle in Architecture.md section 10.
 enum ContentStatus {
   DRAFT
@@ -406,4 +419,23 @@ model DailyActivity {
   @@unique([userId, activityType, referenceId])
   @@index([userId, activityDate])
   @@map("daily_activities")
+}
+
+// Audit trail for every AI generation attempt. One row per run; retries are
+// recorded inside the same run so a failed day is easy to diagnose.
+model ContentGenerationRun {
+  id            String           @id @default(uuid())
+  contentDate   DateTime?        @map("content_date") @db.Date
+  contentType   ContentType      @map("content_type")
+  referenceId   String?          @map("reference_id")
+  provider      String
+  promptVersion Int              @map("prompt_version")
+  status        GenerationStatus @default(STARTED)
+  errorMessage  String?          @map("error_message") @db.Text
+  createdAt     DateTime         @default(now()) @map("created_at")
+  completedAt   DateTime?        @map("completed_at")
+
+  @@index([contentType, status])
+  @@index([contentDate])
+  @@map("content_generation_runs")
 }

@@ -30,6 +30,23 @@
             android:textAppearance="?attr/textAppearanceTitleLarge"
             android:textColor="@color/td_black"
             android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/signOutButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/sign_out_action"
+            android:textColor="@color/td_red"
+            app:icon="@drawable/ic_sign_out"
+            app:iconGravity="textStart"
+            app:iconPadding="4dp"
+            app:iconTint="@color/td_red" />
     </LinearLayout>
 
     <androidx.fragment.app.FragmentContainerView

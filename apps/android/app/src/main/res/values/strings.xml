@@ -22,7 +22,6 @@
     <string name="home_greeting">Ready for today\'s practice?</string>
     <string name="home_tagline">Practice a little. Learn a little. Every day.</string>
     <string name="profile_action">Profile</string>
-    <string name="preferences_action">Preferences</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_challenges">Challenges</string>
@@ -35,7 +34,6 @@
     <string name="home_attempts_subtitle">Revisit saved solutions</string>
 
     <string name="profile_title">Profile</string>
-    <string name="save_action">Save</string>
     <string name="sign_out_action">Sign out</string>
 
     <string name="preferences_title">Preferences</string>
@@ -65,7 +63,7 @@
     <string name="challenge_meta">%1$s · %2$s · %3$s</string>
     <string name="requirements_title">Requirements</string>
     <string name="examples_title">Examples</string>
-    <string name="language_selector_label">Language</string>
+    <string name="language_in_use">Language: %1$s</string>
     <string name="starter_code_action">Insert starter code</string>
     <string name="solution_label">Your solution</string>
     <string name="save_solution_action">Save solution</string>

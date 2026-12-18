@@ -20,6 +20,8 @@ public class LoginFragment extends Fragment {
 
     @Nullable
     private FragmentLoginBinding binding;
+    @Nullable
+    private AuthBackground authBackground;
     private AuthViewModel viewModel;
 
     @Nullable
@@ -34,6 +36,8 @@ public class LoginFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+        authBackground = AuthBackground.start(binding.bgIcon1, binding.bgIcon2, binding.bgIcon3,
+                binding.bgIcon4, binding.bgIcon5, binding.bgIcon6);
 
         binding.loginButton.setOnClickListener(clicked -> viewModel.login(
                 textOf(binding.emailInput), textOf(binding.passwordInput)));
@@ -64,6 +68,10 @@ public class LoginFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (authBackground != null) {
+            authBackground.stop();
+            authBackground = null;
+        }
         binding = null;
     }
 }

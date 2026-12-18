@@ -7,10 +7,12 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.techdaily.app.data.repository.ChallengeRepository;
+import com.techdaily.app.data.repository.UserRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.ChallengeHint;
+import com.techdaily.app.model.ChallengeLanguageVersion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,11 +22,13 @@ public class ChallengeDetailViewModel extends ViewModel {
 
     private final ChallengeRepository challengeRepository =
             AppContainer.get().challengeRepository();
+    private final UserRepository userRepository = AppContainer.get().userRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<String> message = new MutableLiveData<>(null);
     private final MutableLiveData<Challenge> challenge = new MutableLiveData<>(null);
+    private final MutableLiveData<String> selectedLanguageId = new MutableLiveData<>(null);
     private final MutableLiveData<List<ChallengeHint>> revealedHints = new MutableLiveData<>(null);
     private final MutableLiveData<Integer> remainingHints = new MutableLiveData<>(0);
     private final MutableLiveData<String> referenceSolution = new MutableLiveData<>(null);
@@ -32,6 +36,8 @@ public class ChallengeDetailViewModel extends ViewModel {
     private final MutableLiveData<ChallengeAttempt> reviewResult = new MutableLiveData<>(null);
 
     private final List<ChallengeHint> allHints = new ArrayList<>();
+    @Nullable
+    private String preferredLanguageId;
 
     @NonNull
     public LiveData<Boolean> getLoading() {
@@ -56,6 +62,15 @@ public class ChallengeDetailViewModel extends ViewModel {
     @NonNull
     public LiveData<Challenge> getChallenge() {
         return challenge;
+    }
+
+    /**
+     * Language used by the editor: the user's preferred language when the
+     * challenge has a version for it, otherwise the first available version.
+     */
+    @NonNull
+    public LiveData<String> getSelectedLanguageId() {
+        return selectedLanguageId;
     }
 
     @NonNull
@@ -99,8 +114,16 @@ public class ChallengeDetailViewModel extends ViewModel {
         challengeRepository.getChallenge(challengeId, result -> {
             if (result.isSuccess()) {
                 challenge.setValue(result.getData());
+                resolveSelectedLanguage();
             } else {
                 error.setValue(result.getError());
+            }
+        });
+        // The preferred language decides which challenge version is edited.
+        userRepository.getPreferences(result -> {
+            if (result.isSuccess() && result.getData() != null) {
+                preferredLanguageId = result.getData().getPreferredLanguageId();
+                resolveSelectedLanguage();
             }
         });
         challengeRepository.getHints(challengeId, result -> {
@@ -212,6 +235,27 @@ public class ChallengeDetailViewModel extends ViewModel {
             }
         }
         return null;
+    }
+
+    private void resolveSelectedLanguage() {
+        Challenge current = challenge.getValue();
+        if (current == null) {
+            return;
+        }
+        List<ChallengeLanguageVersion> versions = current.getLanguageVersions();
+        if (versions.isEmpty()) {
+            selectedLanguageId.setValue(null);
+            return;
+        }
+        if (preferredLanguageId != null) {
+            for (ChallengeLanguageVersion version : versions) {
+                if (preferredLanguageId.equals(version.getLanguage().getId())) {
+                    selectedLanguageId.setValue(preferredLanguageId);
+                    return;
+                }
+            }
+        }
+        selectedLanguageId.setValue(versions.get(0).getLanguage().getId());
     }
 
     private void upsertAttempt(@Nullable ChallengeAttempt attempt) {

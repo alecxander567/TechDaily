@@ -10,6 +10,12 @@ vi.mock("../src/modules/quizzes/quizzes.repository", () => ({
     createQuiz: vi.fn(),
   },
 }));
+// The audit trail is covered by its own tests; here it just runs the generation.
+vi.mock("../src/modules/content-generation/generation-audit", () => ({
+  runAuditedGeneration: vi.fn(async (_input: unknown, generate: () => Promise<unknown>) =>
+    generate(),
+  ),
+}));
 
 import { getAiProvider } from "../src/integrations/ai/ai-provider.factory";
 import { quizGenerationService } from "../src/modules/quizzes/quiz-generation.service";

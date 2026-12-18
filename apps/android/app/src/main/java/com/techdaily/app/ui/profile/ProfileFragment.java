@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,8 +14,10 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.R;
 import com.techdaily.app.ui.common.MessageDialog;
+import com.techdaily.app.ui.preferences.PreferencesSectionBinder;
 import com.techdaily.app.ui.progress.ProgressSectionBinder;
 import com.techdaily.app.databinding.FragmentProfileBinding;
+import com.techdaily.app.viewmodel.PreferencesViewModel;
 import com.techdaily.app.viewmodel.ProfileViewModel;
 import com.techdaily.app.viewmodel.ProgressViewModel;
 
@@ -37,20 +40,25 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(ProfileViewModel.class);
 
-        binding.saveButton.setOnClickListener(clicked -> {
-            String displayName = binding.displayNameInput.getText() != null
-                    ? binding.displayNameInput.getText().toString() : "";
-            viewModel.saveDisplayName(displayName);
+        // The display name saves itself when the field loses focus or the IME is done.
+        binding.displayNameInput.setOnFocusChangeListener((field, hasFocus) -> {
+            if (!hasFocus) {
+                saveDisplayName();
+            }
         });
-        binding.preferencesButton.setOnClickListener(clicked -> NavHostFragment
-                .findNavController(this)
-                .navigate(R.id.action_profileFragment_to_preferencesFragment));
+        binding.displayNameInput.setOnEditorActionListener((field, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                saveDisplayName();
+                field.clearFocus();
+                return true;
+            }
+            return false;
+        });
         binding.signOutButton.setOnClickListener(clicked -> viewModel.signOut());
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> {
             boolean isLoading = Boolean.TRUE.equals(loading);
             binding.progress.setVisibility(isLoading ? View.VISIBLE : View.GONE);
-            binding.saveButton.setEnabled(!isLoading);
         });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
@@ -78,6 +86,20 @@ public class ProfileFragment extends Fragment {
                 new ViewModelProvider(this).get(ProgressViewModel.class);
         new ProgressSectionBinder(this, binding.progressSection, progressViewModel,
                 R.id.action_profileFragment_to_activityHistoryFragment).bind();
+
+        // Preferences are edited inline too, so no separate screen is needed.
+        PreferencesViewModel preferencesViewModel =
+                new ViewModelProvider(this).get(PreferencesViewModel.class);
+        new PreferencesSectionBinder(this, binding.preferencesSection, preferencesViewModel).bind();
+    }
+
+    private void saveDisplayName() {
+        if (binding == null) {
+            return;
+        }
+        String displayName = binding.displayNameInput.getText() != null
+                ? binding.displayNameInput.getText().toString() : "";
+        viewModel.saveDisplayName(displayName);
     }
 
     @Override

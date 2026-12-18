@@ -1,14 +1,14 @@
 package com.techdaily.app.ui.challenges;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.core.content.ContextCompat;
@@ -69,17 +69,14 @@ public class ChallengeDetailFragment extends Fragment {
                 challengeId, selectedLanguageId()));
         binding.hintButton.setOnClickListener(clicked -> viewModel.revealNextHint());
         binding.revealSolutionButton.setOnClickListener(clicked -> confirmSolutionReveal());
-        binding.languageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View selected, int position, long id) {
-                onLanguageSelected();
-            }
 
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                renderAttemptStatus(null);
-            }
-        });
+        // Colors keywords, strings, comments, and numbers while typing, and
+        // indents each new line to match the previous one.
+        binding.solutionInput.addTextChangedListener(new CodeEditorWatcher(
+                ContextCompat.getColor(requireContext(), R.color.td_code_keyword),
+                ContextCompat.getColor(requireContext(), R.color.td_code_string),
+                ContextCompat.getColor(requireContext(), R.color.td_code_comment),
+                ContextCompat.getColor(requireContext(), R.color.td_code_number)));
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
@@ -95,6 +92,8 @@ public class ChallengeDetailFragment extends Fragment {
         viewModel.getMessage().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
         viewModel.getChallenge().observe(getViewLifecycleOwner(), this::renderChallenge);
+        viewModel.getSelectedLanguageId().observe(getViewLifecycleOwner(),
+                this::onLanguageChanged);
         viewModel.getRevealedHints().observe(getViewLifecycleOwner(), this::renderHints);
         viewModel.getRemainingHints().observe(getViewLifecycleOwner(), remaining -> {
             int count = remaining != null ? remaining : 0;
@@ -107,12 +106,18 @@ public class ChallengeDetailFragment extends Fragment {
             boolean hasSolution = solution != null && !solution.isEmpty();
             binding.referenceSolutionText.setVisibility(hasSolution ? View.VISIBLE : View.GONE);
             if (hasSolution) {
-                binding.referenceSolutionText.setText(getString(
-                        R.string.reference_solution_title) + "\n\n" + solution);
+                binding.referenceSolutionText.setText(TextUtils.concat(
+                        getString(R.string.reference_solution_title), "\n\n", colorized(solution)));
             }
         });
-        viewModel.getAttempts().observe(getViewLifecycleOwner(), attempts ->
-                renderAttemptStatus(viewModel.attemptForLanguage(selectedLanguageId())));
+        viewModel.getAttempts().observe(getViewLifecycleOwner(), attempts -> {
+            ChallengeAttempt attempt = viewModel.attemptForLanguage(selectedLanguageId());
+            renderAttemptStatus(attempt);
+            // Fill the editor with the saved solution unless the user already typed.
+            if (attempt != null && solutionText().isEmpty()) {
+                binding.solutionInput.setText(attempt.getSolutionText());
+            }
+        });
         viewModel.getReviewResult().observe(getViewLifecycleOwner(), attempt -> {
             if (attempt == null) {
                 return;
@@ -143,38 +148,35 @@ public class ChallengeDetailFragment extends Fragment {
         binding.challengeDescription.setText(challenge.getDescription());
         binding.challengeRequirements.setText(
                 challenge.getRequirements() != null ? challenge.getRequirements() : "");
-        binding.challengeExamples.setText(
-                challenge.getExamples() != null ? challenge.getExamples() : "");
+        binding.challengeExamples.setText(colorized(challenge.getExamples()));
 
         versions.clear();
         versions.addAll(challenge.getLanguageVersions());
 
-        List<String> names = new ArrayList<>();
-        for (ChallengeLanguageVersion version : versions) {
-            names.add(version.getLanguage().getName());
-        }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(), android.R.layout.simple_spinner_item, names);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.languageSpinner.setAdapter(adapter);
-
-        binding.starterCodeButton.setEnabled(!versions.isEmpty());
+        binding.starterCodeButton.setEnabled(false);
         binding.hintButton.setVisibility(challenge.getHintsCount() > 0 ? View.VISIBLE : View.GONE);
-        if (challenge.getHintsCount() == 0) {
-            binding.hintButton.setVisibility(View.GONE);
-        }
     }
 
-    private void onLanguageSelected() {
-        String languageId = selectedLanguageId();
+    /** Renders the language chosen from the user's preference and its saved attempt. */
+    private void onLanguageChanged(@Nullable String languageId) {
+        if (binding == null) {
+            return;
+        }
         if (languageId == null) {
+            binding.languageText.setText("");
+            binding.starterCodeButton.setEnabled(false);
             renderAttemptStatus(null);
             return;
         }
 
+        ChallengeLanguageVersion version = versionFor(languageId);
+        binding.languageText.setText(getString(R.string.language_in_use,
+                version != null ? version.getLanguage().getName() : ""));
+        binding.starterCodeButton.setEnabled(
+                version != null && !version.getStarterCode().isEmpty());
+
         ChallengeAttempt attempt = viewModel.attemptForLanguage(languageId);
         renderAttemptStatus(attempt);
-
         if (!languageId.equals(lastLanguageId) && attempt != null) {
             binding.solutionInput.setText(attempt.getSolutionText());
         }
@@ -253,20 +255,38 @@ public class ChallengeDetailFragment extends Fragment {
 
     @Nullable
     private String selectedLanguageId() {
-        int position = binding != null ? binding.languageSpinner.getSelectedItemPosition() : -1;
-        if (position < 0 || position >= versions.size()) {
+        return viewModel != null ? viewModel.getSelectedLanguageId().getValue() : null;
+    }
+
+    @Nullable
+    private ChallengeLanguageVersion versionFor(@Nullable String languageId) {
+        if (languageId == null) {
             return null;
         }
-        return versions.get(position).getLanguage().getId();
+        for (ChallengeLanguageVersion version : versions) {
+            if (languageId.equals(version.getLanguage().getId())) {
+                return version;
+            }
+        }
+        return null;
     }
 
     @Nullable
     private String selectedStarterCode() {
-        int position = binding != null ? binding.languageSpinner.getSelectedItemPosition() : -1;
-        if (position < 0 || position >= versions.size()) {
-            return null;
+        ChallengeLanguageVersion version = versionFor(selectedLanguageId());
+        return version != null ? version.getStarterCode() : null;
+    }
+
+    @NonNull
+    private CharSequence colorized(@Nullable String code) {
+        if (code == null || code.isEmpty()) {
+            return "";
         }
-        return versions.get(position).getStarterCode();
+        return CodeHighlighter.colorize(code,
+                ContextCompat.getColor(requireContext(), R.color.td_code_keyword),
+                ContextCompat.getColor(requireContext(), R.color.td_code_string),
+                ContextCompat.getColor(requireContext(), R.color.td_code_comment),
+                ContextCompat.getColor(requireContext(), R.color.td_code_number));
     }
 
     @NonNull

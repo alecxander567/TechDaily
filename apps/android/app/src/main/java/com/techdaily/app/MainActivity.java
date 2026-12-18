@@ -47,6 +47,8 @@ public class MainActivity extends AppCompatActivity {
             return onFooterItemSelected(item.getItemId());
         });
 
+        binding.signOutButton.setOnClickListener(clicked -> signOut());
+
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             boolean isAuth = destination.getId() == R.id.loginFragment
                     || destination.getId() == R.id.registerFragment;
@@ -83,6 +85,19 @@ public class MainActivity extends AppCompatActivity {
         return true;
     }
 
+    /** Signs out from any screen; the toolbar action is hidden on auth screens. */
+    private void signOut() {
+        AppContainer.get().authRepository().logout(result -> {
+            if (navController == null) {
+                return;
+            }
+            NavOptions options = new NavOptions.Builder()
+                    .setPopUpTo(R.id.nav_graph, true)
+                    .build();
+            navController.navigate(R.id.loginFragment, null, options);
+        });
+    }
+
     private int destinationFor(int menuId) {
         if (menuId == R.id.nav_challenges) {
             return R.id.challengeListFragment;
@@ -112,8 +127,7 @@ public class MainActivity extends AppCompatActivity {
             menuId = R.id.nav_insights;
         } else if (destinationId == R.id.attemptHistoryFragment) {
             menuId = R.id.nav_attempts;
-        } else if (destinationId == R.id.profileFragment
-                || destinationId == R.id.preferencesFragment) {
+        } else if (destinationId == R.id.profileFragment) {
             menuId = R.id.nav_profile;
         } else {
             return;

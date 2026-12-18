@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import { getAiProvider } from "../../integrations/ai/ai-provider.factory";
 import { AppError } from "../../shared/errors/app-error";
 import { utcDateToCalendarDate } from "../../shared/utils/date";
+import { isDuplicateTitle } from "../../shared/utils/text";
+import { runAuditedGeneration } from "../content-generation/generation-audit";
 import { INSIGHT_CATEGORIES } from "./insight-categories";
 import {
   buildInsightPrompt,
@@ -9,6 +11,8 @@ import {
   parseGeneratedInsight,
 } from "./insight-generation";
 import { insightsRepository } from "./insights.repository";
+
+const INSIGHT_PROMPT_VERSION = 1;
 
 /** One generated insight per content date, guarded by a unique source key. */
 export function insightSourceKeyForDate(contentDate: Date): string {
@@ -33,23 +37,34 @@ export const insightGenerationService = {
     }
 
     const recent = await insightsRepository.listRecentTitles(10);
+    const recentTitles = recent.map((insight) => insight.title);
 
     try {
       const provider = getAiProvider();
       const prompt = buildInsightPrompt({
         contentDate: utcDateToCalendarDate(contentDate),
-        recentTitles: recent.map((insight) => insight.title),
+        recentTitles,
       });
 
-      const raw = await provider.complete(
-        [
-          { role: "system", content: prompt.system },
-          { role: "user", content: prompt.user },
-        ],
-        { temperature: 0.7, maxTokens: 5000 },
+      const draft = await runAuditedGeneration(
+        { contentDate, contentType: "INSIGHT", promptVersion: INSIGHT_PROMPT_VERSION },
+        async () => {
+          const raw = await provider.complete(
+            [
+              { role: "system", content: prompt.system },
+              { role: "user", content: prompt.user },
+            ],
+            { temperature: 0.7, maxTokens: 5000 },
+          );
+
+          const parsed = parseGeneratedInsight(raw);
+          if (isDuplicateTitle(parsed.title, recentTitles)) {
+            throw new InsightGenerationError("AI returned a duplicate insight title");
+          }
+          return parsed;
+        },
       );
 
-      const draft = parseGeneratedInsight(raw);
       const labels = INSIGHT_CATEGORIES[draft.categorySlug];
       const category = await insightsRepository.upsertCategory(
         draft.categorySlug,

@@ -2,12 +2,16 @@ import { Prisma } from "@prisma/client";
 import { getAiProvider } from "../../integrations/ai/ai-provider.factory";
 import { AppError } from "../../shared/errors/app-error";
 import { utcDateToCalendarDate } from "../../shared/utils/date";
+import { isDuplicateTitle } from "../../shared/utils/text";
+import { runAuditedGeneration } from "../content-generation/generation-audit";
 import {
   buildChallengePrompt,
   ChallengeGenerationError,
   parseGeneratedChallenge,
 } from "./challenge-generation";
 import { challengesRepository } from "./challenges.repository";
+
+const CHALLENGE_PROMPT_VERSION = 1;
 
 /** One generated challenge per content date, guarded by a unique source key. */
 export function challengeSourceKeyForDate(contentDate: Date): string {
@@ -73,15 +77,30 @@ export const challengeGenerationService = {
         recentTitles: recent.map((challenge) => challenge.title),
       });
 
-      const raw = await provider.complete(
-        [
-          { role: "system", content: prompt.system },
-          { role: "user", content: prompt.user },
-        ],
-        { temperature: 0.6, maxTokens: 12000 },
+      const draft = await runAuditedGeneration(
+        { contentDate, contentType: "CHALLENGE", promptVersion: CHALLENGE_PROMPT_VERSION },
+        async () => {
+          const raw = await provider.complete(
+            [
+              { role: "system", content: prompt.system },
+              { role: "user", content: prompt.user },
+            ],
+            { temperature: 0.6, maxTokens: 12000 },
+          );
+
+          const parsed = parseGeneratedChallenge(raw);
+          if (
+            isDuplicateTitle(
+              parsed.title,
+              recent.map((challenge) => challenge.title),
+            )
+          ) {
+            throw new ChallengeGenerationError("AI returned a duplicate challenge title");
+          }
+          return parsed;
+        },
       );
 
-      const draft = parseGeneratedChallenge(raw);
       const languageBySlug = new Map(languages.map((language) => [language.slug, language]));
       const versions = draft.languageVersions.flatMap((version) => {
         const language = languageBySlug.get(version.languageSlug);

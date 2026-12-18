@@ -9,6 +9,90 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- Decorative developer icons drifting behind the form -->
+        <ImageView
+            android:id="@+id/bgIcon1"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_margin="16dp"
+            android:alpha="0.12"
+            android:importantForAccessibility="no"
+            android:rotation="14"
+            android:src="@drawable/ic_tech_git"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?attr/colorPrimary" />
+
+        <ImageView
+            android:id="@+id/bgIcon2"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="64dp"
+            android:layout_marginEnd="20dp"
+            android:alpha="0.10"
+            android:importantForAccessibility="no"
+            android:rotation="-12"
+            android:src="@drawable/ic_tech_wifi"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?attr/colorSecondary" />
+
+        <ImageView
+            android:id="@+id/bgIcon3"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="20dp"
+            android:alpha="0.10"
+            android:importantForAccessibility="no"
+            android:rotation="-8"
+            android:src="@drawable/ic_tech_terminal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?attr/colorTertiary" />
+
+        <ImageView
+            android:id="@+id/bgIcon4"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="40dp"
+            android:alpha="0.12"
+            android:importantForAccessibility="no"
+            android:rotation="10"
+            android:src="@drawable/ic_tech_bug"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:tint="?attr/colorPrimary" />
+
+        <ImageView
+            android:id="@+id/bgIcon5"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="32dp"
+            android:layout_marginBottom="24dp"
+            android:alpha="0.10"
+            android:importantForAccessibility="no"
+            android:rotation="-16"
+            android:src="@drawable/ic_tech_cloud"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:tint="?attr/colorSecondary" />
+
+        <ImageView
+            android:id="@+id/bgIcon6"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="12dp"
+            android:alpha="0.10"
+            android:importantForAccessibility="no"
+            android:rotation="20"
+            android:src="@drawable/ic_tech_code"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?attr/colorTertiary" />
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"

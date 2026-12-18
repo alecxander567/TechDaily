@@ -12,4 +12,10 @@
     <color name="td_black">#1A1A1A</color>
     <!-- Status colors for completed / unfinished attempts. -->
     <color name="td_success">#2E7D32</color>
+
+    <!-- Code editor syntax colors (light theme). -->
+    <color name="td_code_keyword">#761F21</color>
+    <color name="td_code_string">#2E7D32</color>
+    <color name="td_code_comment">#6B6B6B</color>
+    <color name="td_code_number">#1565C0</color>
 </resources>

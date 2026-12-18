@@ -42,6 +42,7 @@
                     android:id="@+id/displayNameInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
                     android:inputType="textPersonName"
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
@@ -68,20 +69,18 @@
                 android:layout_marginTop="16dp"
                 android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/saveButton"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/save_action" />
+                android:layout_marginTop="24dp"
+                android:text="@string/preferences_title"
+                android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/preferencesButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+            <include
+                android:id="@+id/preferencesSection"
+                layout="@layout/view_preferences_section"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/preferences_action" />
+                android:layout_height="wrap_content" />
 
             <TextView
                 android:layout_width="wrap_content"

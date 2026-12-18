@@ -85,6 +85,12 @@ describe.skipIf(!hasTestDatabase)("AI-generated daily insights", () => {
 
     const list = await request(app).get("/api/v1/insights").set(auth(token));
     expect(list.body.items.some((item: { id: string }) => item.id === insight.id)).toBe(true);
+
+    const runs = await prisma.contentGenerationRun.findMany({
+      where: { contentType: "INSIGHT" },
+    });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ status: "SUCCEEDED", promptVersion: 1 });
   });
 
   it("still serves the daily content when AI generation fails", async () => {
@@ -98,5 +104,11 @@ describe.skipIf(!hasTestDatabase)("AI-generated daily insights", () => {
     const response = await request(app).get("/api/v1/daily-content/today").set(auth(token));
     expect(response.status).toBe(200);
     expect(response.body.dailyContent.insight).toBeNull();
+
+    const runs = await prisma.contentGenerationRun.findMany({
+      where: { contentType: "INSIGHT" },
+    });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.status).toBe("FAILED");
   });
 });
