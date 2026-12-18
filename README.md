@@ -76,8 +76,8 @@ Development is divided into ten phases:
 2. **Authentication and User Preferences** ✅ Complete — registration, login, profile, and preferences.
 3. **Daily Coding Challenges** ✅ Complete — challenge delivery, manual solution editor, saving, hints, and reference solutions.
 4. **Daily Tech Insights** ✅ Complete — insight delivery, categories, history, bookmarks, Hacker News feed, and dynamic AI-generated daily insights.
-5. **Daily Knowledge Quizzes** 🚧 Implemented, pending device verification — AI-generated quizzes, answer submission, scoring, and explanations.
-6. **Learning Progress and Activity History** 🚧 Implemented, pending device verification — activity records, timezone-aware streaks, summaries, and progress screens.
+5. **Daily Knowledge Quizzes** ✅ Complete — AI-generated quizzes, answer submission, scoring, and explanations.
+6. **Learning Progress and Activity History** ✅ Complete — activity records, timezone-aware streaks, summaries, and progress screens.
 7. **AI Content Generation** — provider integration, structured prompts, validation, and admin review workflow.
 8. **Scheduling, Publishing, and Reminders** — scheduled generation, reliable publishing, and reminders.
 9. **Admin Content Management** — content review, editing, approval, rejection, and regeneration.
@@ -337,7 +337,7 @@ Not included initially:
 
 ## Current Project Status
 
-**Status:** Phases 1–6 implemented (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history). Manual device verification for Phases 5–6 is pending.
+**Status:** Phases 1–6 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history).
 
 Phase 2 includes:
 

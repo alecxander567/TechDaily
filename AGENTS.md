@@ -260,6 +260,7 @@ At the end of a phase:
 - Run relevant checks.
 - Fix regressions introduced by the work.
 - Update documentation.
+- Mark the phase complete in `README.md` and `Architecture.md` as soon as its tasks and checks are done; never leave a completed phase marked as pending.
 - Summarize files changed, behavior delivered, tests run, and remaining issues.
 - Do not start the next phase unless requested or explicitly included in the task.
 

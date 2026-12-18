@@ -661,7 +661,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** A user can read today's insight, browse older insights, and manage bookmarks.
 
-### Phase 5 — Daily Knowledge Quizzes
+### Phase 5 — Daily Knowledge Quizzes ✅ Complete
 - Question and option models.
 - Quiz delivery without answer keys.
 - Quiz attempt lifecycle.
@@ -671,9 +671,9 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** A user can answer a quiz, submit it, and see accurate explanations without receiving correct answers prematurely.
 
-**Status:** Implemented with AI-generated questions (OpenRouter), server-side scoring, attempt history, and an Android quiz screen. Backend and Android automated tests pass; manual device verification is pending.
+**Status:** Implemented with AI-generated questions (OpenRouter), server-side scoring, attempt history, and an Android quiz screen. Backend and Android automated checks pass.
 
-### Phase 6 — Learning Progress and Activity History
+### Phase 6 — Learning Progress and Activity History ✅ Complete
 - Daily activity records.
 - Challenge and quiz activity integration.
 - Streak calculation with timezone rules.
@@ -682,7 +682,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** Progress figures are derived from persisted activity and remain correct across date boundaries and repeated requests.
 
-**Status:** Implemented with idempotent activity records, timezone-aware streaks, overview/history/streak APIs, and Android progress and history screens. Backend and Android automated checks pass; manual device verification is pending.
+**Status:** Implemented with idempotent activity records, timezone-aware streaks, overview/history/streak APIs, and Android progress and history screens. Backend and Android automated checks pass.
 
 ### Phase 7 — AI Content Generation
 - AI provider interface and OpenRouter adapter (implemented in Phase 5).
