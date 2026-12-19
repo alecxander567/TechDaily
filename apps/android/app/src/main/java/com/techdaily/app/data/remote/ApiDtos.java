@@ -184,6 +184,27 @@ public final class ApiDtos {
         public List<Attempt> items;
     }
 
+    public static final class CodeExecutionRequest {
+        public String languageId;
+        public String code;
+        public String stdin;
+    }
+
+    public static final class CodeExecution {
+        public String language;
+        public String stdout;
+        public String stderr;
+        public String compileOutput;
+        public Integer exitCode;
+        public String signal;
+        public String status;
+        public Boolean timedOut;
+    }
+
+    public static final class CodeExecutionResponse {
+        public CodeExecution execution;
+    }
+
     public static final class InsightCategory {
         public String id;
         public String name;

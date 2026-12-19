@@ -179,14 +179,14 @@ Backend rules:
 
 ## 10. Manual Coding Challenge Rules
 
-The first release does not execute code.
+Submitted code is executed only in the isolated sandbox service described in `Architecture.md`, never inside the API process.
 
 - Users write and save their own solutions.
 - Hints are optional and should not immediately reveal the full solution.
 - Reference solutions require an intentional reveal action.
 - Keep challenge descriptions, examples, requirements, and reference solutions consistent.
 - Support language-specific starter/reference code where appropriate.
-- Do not add a code execution backend or unsafe `eval` behavior.
+- Do not add unsafe `eval` behavior or run submitted code in the Express process.
 - Completion is a user-declared state, not proof that code passed tests.
 
 ## 11. Quiz Rules

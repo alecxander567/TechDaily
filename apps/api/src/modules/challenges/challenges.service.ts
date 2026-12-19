@@ -82,11 +82,17 @@ export const challengesService = {
     await requirePublishedChallenge(challengeId);
     await requireActiveLanguage(input.languageId);
 
+    const existing = await challengesRepository.findAttempt(
+      userId,
+      challengeId,
+      input.languageId,
+    );
     const attempt = await challengesRepository.saveAttempt(
       userId,
       challengeId,
       input.languageId,
       input.solutionText,
+      existing !== null && existing.solutionText !== input.solutionText,
     );
     return toPublicAttempt(attempt);
   },

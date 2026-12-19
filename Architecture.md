@@ -3,7 +3,7 @@
 > **Product:** TechDaily  
 > **Tagline:** Practice a little. Learn a little. Every day.  
 > **Document status:** Initial architecture baseline  
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-19
 
 ## Contents
 
@@ -99,6 +99,7 @@ It is **not** a course platform, coding competition, or certification applicatio
 - User profile and preferences.
 - Daily coding challenge delivery.
 - Manual code/solution editor with save and update.
+- Sandboxed code execution through an isolated external service.
 - Optional hints and reference solution reveal.
 - Daily technology insight.
 - Daily insight quiz with 3–5 multiple-choice questions.
@@ -112,7 +113,6 @@ It is **not** a course platform, coding competition, or certification applicatio
 
 ### 3.2 Explicitly out of scope for the first release
 
-- In-app code compilation or execution.
 - LeetCode-style competitions or timed contests.
 - Certificates, course enrollment, and course completion.
 - Public leaderboards or competitive ranking.
@@ -169,8 +169,8 @@ flowchart TB
 
     WORKER[Scheduled Content Worker] --> AI[AI Provider Adapter]
     AI --> VALIDATE[Content Validation]
-    VALIDATE --> REVIEW[Admin Review / Approval]
-    REVIEW --> DB
+    VALIDATE --> PUBLISH[Scheduled Publishing]
+    PUBLISH --> DB
 
     WORKER --> DB
     API --> DB
@@ -214,6 +214,7 @@ flowchart TB
 | Testing | Jest or Vitest + Supertest | Unit and API tests |
 | Mobile testing | JUnit, Mockito, MockWebServer, Espresso | Unit, API-client, and UI tests |
 | AI | OpenRouter behind an adapter | Draft daily content |
+| Code execution | Isolated external sandbox behind an adapter (Judge0 CE by default; Piston for self-hosting) | Run submitted solutions outside the API process |
 | Scheduling | Dedicated scheduled worker / platform cron | Generation and publishing |
 | Version control | Git + GitHub | Source control |
 
@@ -483,6 +484,7 @@ Use versioned REST endpoints under `/api/v1`.
 | GET | `/api/v1/challenges/:challengeId/hints` | Retrieve hints |
 | PUT | `/api/v1/challenges/:challengeId/attempt` | Save/update a manual attempt |
 | POST | `/api/v1/challenges/:challengeId/complete` | Mark attempt completed |
+| POST | `/api/v1/code-execution` | Run code in the isolated sandbox (authenticated, rate limited) |
 
 ### 9.4 Insights and bookmarks
 
@@ -538,11 +540,10 @@ stateDiagram-v2
 3. The AI adapter generates structured draft content.
 4. Zod validates the generated structure.
 5. Additional checks verify required fields, quiz count, answer-key consistency, language versions, and duplicate candidates.
-6. Content enters `NeedsReview`.
-7. An administrator approves or edits it.
-8. Approved content is scheduled and published at the configured publishing time.
-9. The Android app retrieves published content from the API.
-10. Published content remains immutable for users' historical records, except controlled corrections.
+6. Valid content is written with its lifecycle status. TechDaily has no administrator, so no manual review step exists.
+7. The scheduled worker publishes the day at the configured publishing time and records the result.
+8. The Android app retrieves published content from the API.
+9. Published content remains immutable for users' historical records, except controlled corrections.
 
 ### Reliability rules
 
@@ -570,6 +571,7 @@ stateDiagram-v2
 - Keep AI provider keys on the server only.
 - Use HTTPS in production.
 - Do not execute submitted code in the API process.
+- Code execution is delegated to an isolated, rate-limited sandbox service behind an adapter; the API only validates and forwards the request.
 - Provide account deletion/data-retention behavior before public launch.
 
 ## 12. Testing Strategy
@@ -681,7 +683,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Status:** Implemented with prompt versioning, normalized duplicate-title rejection, `content_generation_runs` audit records, one bounded retry, and latest-published fallback. Backend automated checks pass; no Android changes were required.
 
-### Phase 8 — Scheduling, Publishing, and Reminders
+### Phase 8 — Scheduling, Publishing, and Reminders ✅ Complete
 - Scheduled content-generation worker.
 - Idempotent daily content creation.
 - Publishing workflow and timezone policy.
@@ -690,6 +692,8 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 - Monitoring and error logging.
 
 **Exit criteria:** Content is prepared and published reliably without a user opening the app or triggering AI generation.
+
+**Status:** Implemented with an idempotent publishing service, a one-shot cron-friendly job and a long-running scheduler, structured job logs, and local WorkManager reminders on Android. Backend and Android automated checks pass; device testing of the reminder notification remains manual.
 
 ### Phase 9 — Admin Content Management (removed)
 
@@ -729,9 +733,27 @@ OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 OPENROUTER_MODEL=openrouter/auto
 CONTENT_TIMEZONE=Asia/Manila
 CONTENT_PUBLISH_TIME=06:00
+
+# Isolated code execution. Code never runs inside the API process.
+CODE_EXECUTION_PROVIDER=judge0
+JUDGE0_API_URL=https://ce.judge0.com
+JUDGE0_API_KEY=
+PISTON_API_URL=https://emkc.org/api/v2/piston
+PISTON_API_KEY=
+CODE_EXECUTION_RUN_TIMEOUT_MS=3000
+CODE_EXECUTION_COMPILE_TIMEOUT_MS=10000
 ```
 
 For production, `DATABASE_URL` must be the Neon PostgreSQL connection string supplied by Neon. Configure secrets through the hosting platform, not in source control.
+
+The daily content worker reads `CONTENT_TIMEZONE` and `CONTENT_PUBLISH_TIME`:
+
+```bash
+cd apps/api
+npm run job:daily-content            # one-shot, for cron or a platform scheduler
+npm run job:daily-content -- --date=2026-12-20   # deliberate backfill
+npm run job:scheduler               # long-running scheduler for hosts without cron
+```
 
 Android client configuration (in `apps/android/app/build.gradle`, as `BuildConfig` fields):
 
@@ -784,7 +806,8 @@ These decisions should be documented when the relevant phase begins:
    **Resolved (Phase 2):** deferred. Phase 2 implements registration, login, logout, refresh,
    and preferences. Email verification and password reset require an email provider and will
    be decided before public launch.
-4. Whether reminders use local notifications (WorkManager) or push notifications (Firebase Cloud Messaging).
+4. ~~Whether reminders use local notifications (WorkManager) or push notifications (Firebase Cloud Messaging).~~
+   **Resolved (Phase 8):** local notifications via WorkManager. See the Phase 8 decisions above.
 5. Whether the admin interface is a protected web dashboard or a minimal internal tool.
 6. Whether AI-generated content requires human approval for every item or only after quality checks and sampling.
 7. ~~Whether PostgreSQL production migration uses a separate Prisma schema/configuration and migration history or a controlled schema synchronization workflow.~~
@@ -885,5 +908,50 @@ Additional Phase 7 decisions:
   challenge/insight when generation fails, so a provider outage never leaves an empty day.
 - The Android bottom navigation keeps its five destinations; progress is reached from Home and
   Profile, and the full activity history from the progress screen.
+
+Additional Phase 8 decisions:
+
+- Reminders are local (WorkManager + a notification channel) rather than push notifications. This
+  resolves open decision 4 for the MVP: FCM would require a Firebase project, device-token
+  registration, and push credentials for no benefit when the reminder is a fixed daily nudge. The
+  backend stays the source of truth for reminder preferences; the Android client mirrors them into
+  `SharedPreferences` and a chained one-time WorkManager request that recomputes the next instant
+  from the user's timezone (so DST and clock changes are handled). Push can be added later without
+  changing the stored preferences.
+- `CONTENT_PUBLISH_TIME` is the time the scheduled worker runs, in `CONTENT_TIMEZONE`. The API
+  keeps calendar-date semantics: content for a date is served as soon as it is published, and
+  lazy generation in `GET /daily-content/today` remains a safety net. Running the job before the
+  publish time is harmless because publishing is idempotent.
+- The publishing worker is both a one-shot entry point (`npm run job:daily-content`, for cron or a
+  platform scheduler) and a long-running scheduler (`npm run job:scheduler`, for hosts without
+  cron). `--date=YYYY-MM-DD` allows a deliberate backfill.
+- A day is published only when both the challenge and the insight exist. The `daily_contents` row
+  is upserted on its unique `content_date`, and an already published day is never downgraded when a
+  later retry fails. Failed days are recorded with status `FAILED` and the job exits non-zero.
+- The worker also pre-warms the Hacker News snapshot for the same content date. News failures are
+  logged and never block the daily challenge or insight.
+- Monitoring uses structured JSON log lines from the jobs plus the existing
+  `content_generation_runs` audit rows; there is no admin dashboard to inspect.
+
+Post-Phase 8 enhancement: sandboxed code execution (product decision, 2026-12-19):
+
+- The product owner decided to include code execution, reversing the earlier first-release
+  exclusion. The rule that submitted code never runs inside the Express process still holds.
+- Execution goes through a `CodeExecutionProvider` adapter. Judge0 CE is the default because
+  Piston's public API became whitelist-only in 2026; the Piston adapter remains for self-hosted
+  deployments. The provider is selected with `CODE_EXECUTION_PROVIDER`.
+- `POST /api/v1/code-execution` requires authentication, validates `{ languageId, code, stdin? }`
+  with Zod (code capped at 20 KB, stdin at 2 KB), and is rate limited. Languages are resolved from
+  the database, and SQL (or any language without a sandbox runtime) returns
+  `LANGUAGE_NOT_EXECUTABLE`.
+- Timeouts come from `CODE_EXECUTION_RUN_TIMEOUT_MS` and `CODE_EXECUTION_COMPILE_TIMEOUT_MS`; the
+  sandbox enforces them, and the HTTP client aborts if it waits too long. Provider failures map to
+  a retryable `503 CODE_EXECUTION_UNAVAILABLE`.
+- The Android challenge screen has a "Run code" action. Its Output container shows stdout,
+  stderr, compiler output, exit code, sandbox status, and timeout state. The AI review remains a
+  separate flow (verdict dialog, attempt status, green editor border).
+- Sending code to a hosted sandbox is a third-party data flow. The public Judge0 CE instance is
+  intended for development and evaluation; production should use a self-hosted or contracted
+  sandbox before relying on it.
 
 Do not silently make major product or data-model decisions. Record the decision and its rationale in this document.

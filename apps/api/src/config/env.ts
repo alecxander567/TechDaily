@@ -34,6 +34,17 @@ const envSchema = z.object({
     .regex(/^\d{2}:\d{2}$/, "Expected HH:MM")
     .default("06:00"),
 
+  // Isolated code execution sandbox. Code is never run inside this process.
+  // Piston's public API became whitelist-only, so Judge0 CE is the default;
+  // both adapters stay available for self-hosted deployments.
+  CODE_EXECUTION_PROVIDER: z.enum(["piston", "judge0"]).default("judge0"),
+  PISTON_API_URL: z.url().default("https://emkc.org/api/v2/piston"),
+  PISTON_API_KEY: optionalString,
+  JUDGE0_API_URL: z.url().default("https://ce.judge0.com"),
+  JUDGE0_API_KEY: optionalString,
+  CODE_EXECUTION_RUN_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(3000),
+  CODE_EXECUTION_COMPILE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(10000),
+
   // Public Hacker News endpoints used to build the daily tech news feed.
   HACKER_NEWS_API: z.url().default("https://hacker-news.firebaseio.com/v0/"),
   ALGOLIA_HACKER_NEWS_API: z.url().default("https://hn.algolia.com/api/v1/"),

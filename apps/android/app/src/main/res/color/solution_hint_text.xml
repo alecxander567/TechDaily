@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neutral hint color for the solution editor, so typing does not look like
+     a verdict. Green/red is applied only after a code run. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/colorOnSurface" android:state_focused="true" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
+</selector>

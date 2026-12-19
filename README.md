@@ -79,7 +79,7 @@ Development is divided into ten phases:
 5. **Daily Knowledge Quizzes** ✅ Complete — AI-generated quizzes, answer submission, scoring, and explanations.
 6. **Learning Progress and Activity History** ✅ Complete — activity records, timezone-aware streaks, summaries, and progress screens.
 7. **AI Content Generation** ✅ Complete — structured prompts, validation, duplicate checks, audited generation runs, bounded retries, and fallback content.
-8. **Scheduling, Publishing, and Reminders** — scheduled generation, reliable publishing, and reminders.
+8. **Scheduling, Publishing, and Reminders** ✅ Complete — scheduled content worker, idempotent publishing, and local daily reminders.
 9. **Admin Content Management** ❌ Removed — TechDaily has no admin access.
 10. **Quality Assurance and Deployment** — regression/security testing, Neon PostgreSQL validation, backend deployment, and Google Play distribution.
 
@@ -174,6 +174,18 @@ The API should expose a health endpoint, such as:
 GET http://localhost:3000/health
 ```
 
+### 5b. Run the daily content worker
+
+The worker prepares and publishes one day of content (challenge, insight, and the cached news snapshot) idempotently. It runs in `CONTENT_TIMEZONE` at `CONTENT_PUBLISH_TIME` when scheduled.
+
+```bash
+cd apps/api
+npm run job:daily-content       # one-shot run (cron / platform scheduler)
+npm run job:scheduler          # long-running scheduler without cron
+```
+
+Use `-- --date=YYYY-MM-DD` to publish a specific date deliberately.
+
 ### 6. Configure the Android application
 
 Open `apps/android` in Android Studio and let Gradle sync.
@@ -264,6 +276,13 @@ Never commit database connection strings or production credentials.
 | `GEMINI_API_KEY` | Reserved for a future Gemini adapter |
 | `CONTENT_TIMEZONE` | Daily publishing timezone |
 | `CONTENT_PUBLISH_TIME` | Daily publishing time |
+| `CODE_EXECUTION_PROVIDER` | Sandbox adapter: `judge0` (default) or `piston` |
+| `JUDGE0_API_URL` | Judge0 sandbox base URL (defaults to the public CE instance) |
+| `JUDGE0_API_KEY` | Optional Judge0 auth token for a hosted/self-hosted instance |
+| `PISTON_API_URL` | Piston sandbox base URL when `CODE_EXECUTION_PROVIDER=piston` |
+| `PISTON_API_KEY` | Optional Piston auth token |
+| `CODE_EXECUTION_RUN_TIMEOUT_MS` | Per-run time limit enforced by the sandbox |
+| `CODE_EXECUTION_COMPILE_TIMEOUT_MS` | Compile time limit enforced by the sandbox |
 | `HACKER_NEWS_API` | Hacker News Firebase API base URL for the daily news feed |
 | `ALGOLIA_HACKER_NEWS_API` | Algolia Hacker News search API base URL for the daily news feed |
 
@@ -314,11 +333,11 @@ Included:
 - Quiz feedback and explanations.
 - Bookmarks and learning history.
 - Progress and streak tracking.
+- Sandboxed code execution for solutions (isolated external service).
 - AI-assisted content generation and publishing workflow.
 
 Not included initially:
 - iOS or other cross-platform clients (the app is Android-only; the REST API stays platform-neutral so a client for another platform can be added later).
-- Code compilation/execution.
 - Certificates.
 - Long-form courses.
 - Leaderboards.
@@ -337,7 +356,7 @@ Not included initially:
 
 ## Current Project Status
 
-**Status:** Phases 1–7 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history; AI content generation). TechDaily has no admin access; admin content management was dropped.
+**Status:** Phases 1–8 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history; AI content generation; scheduling, publishing, and reminders). TechDaily has no admin access; admin content management was dropped.
 
 Phase 2 includes:
 
@@ -386,7 +405,16 @@ Phase 7 includes:
 - Latest-published fallback for daily content when the provider is unavailable.
 - Admin content management removed: TechDaily has no admin access.
 
-**Next milestone:** Phase 8 — Scheduling, Publishing, and Reminders.
+Phase 8 includes:
+
+- An idempotent publishing service that prepares a day's challenge, insight, and news snapshot once.
+- A cron-friendly one-shot job and a long-running scheduler using `CONTENT_TIMEZONE` and `CONTENT_PUBLISH_TIME`.
+- Structured JSON job logs, non-zero exit codes on failure, and no downgrade of an already published day.
+- Local WorkManager daily reminders on Android with a notification channel and Android 13+ permission handling.
+- Reminder scheduling follows the saved preference time and timezone and re-arms itself each day.
+- Sandboxed code execution for the challenge editor through an isolated external service (Judge0 CE by default, Piston adapter available), with rate limiting and timeouts.
+
+**Next milestone:** Phase 10 — Quality Assurance and Deployment.
 
 ## License
 

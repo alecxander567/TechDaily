@@ -1,6 +1,7 @@
 package com.techdaily.app.data.remote;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -11,6 +12,7 @@ import com.techdaily.app.data.local.TokenStorage;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
+import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
@@ -33,10 +35,18 @@ public final class ApiClient {
 
         tokenStorage = new TokenStorage(context.getApplicationContext());
         Gson gson = new Gson();
-        OkHttpClient baseClient = new OkHttpClient.Builder()
+        OkHttpClient.Builder baseBuilder = new OkHttpClient.Builder()
                 .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .build();
+                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        // Debug builds only: request/response lines in Logcat ("TechDailyHttp")
+        // make local API failures diagnosable without exposing anything in release.
+        if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor logging = new HttpLoggingInterceptor(
+                    message -> Log.d("TechDailyHttp", message));
+            logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
+            baseBuilder.addInterceptor(logging);
+        }
+        OkHttpClient baseClient = baseBuilder.build();
 
         Retrofit baseRetrofit = new Retrofit.Builder()
                 .baseUrl(BuildConfig.API_BASE_URL)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small "Done" badge shown on Home once today's challenge is completed. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/td_success" />
+    <corners android:radius="999dp" />
+</shape>

@@ -86,6 +86,9 @@ public class HomeFragment extends Fragment {
             MessageDialog.show(this, message);
         });
         viewModel.getTodayChallenge().observe(getViewLifecycleOwner(), this::renderToday);
+        viewModel.getTodayChallengeDone().observe(getViewLifecycleOwner(), done ->
+                binding.todayDone.setVisibility(
+                        Boolean.TRUE.equals(done) ? View.VISIBLE : View.GONE));
         viewModel.getTodayInsight().observe(getViewLifecycleOwner(), this::renderTodayInsight);
         viewModel.getStreak().observe(getViewLifecycleOwner(), this::renderStreak);
         viewModel.getStreakError().observe(getViewLifecycleOwner(), message -> {
@@ -120,6 +123,7 @@ public class HomeFragment extends Fragment {
         binding.todayEmpty.setVisibility(hasChallenge ? View.GONE : View.VISIBLE);
 
         if (challenge == null) {
+            binding.todayDone.setVisibility(View.GONE);
             return;
         }
 
@@ -132,6 +136,15 @@ public class HomeFragment extends Fragment {
                         R.plurals.hints_count,
                         challenge.getHintsCount(),
                         challenge.getHintsCount())));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            // Returning from the challenge screen may have changed completion.
+            viewModel.refreshChallengeStatus();
+        }
     }
 
     private void openTodayChallenge() {

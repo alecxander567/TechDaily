@@ -12,6 +12,8 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.databinding.ActivityMainBinding;
 import com.techdaily.app.di.AppContainer;
+import com.techdaily.app.model.UserPreferences;
+import com.techdaily.app.reminders.ReminderScheduler;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -56,6 +58,22 @@ public class MainActivity extends AppCompatActivity {
             binding.bottomNav.setVisibility(isAuth ? View.GONE : View.VISIBLE);
             syncFooterSelection(destination.getId());
         });
+
+        if (hasSession) {
+            syncReminder();
+        }
+    }
+
+    /** Keeps the local reminder chain in step with the account's saved preference. */
+    private void syncReminder() {
+        AppContainer.get().userRepository().getPreferences(result -> {
+            if (!result.isSuccess() || result.getData() == null) {
+                return;
+            }
+            UserPreferences preferences = result.getData();
+            ReminderScheduler.sync(getApplicationContext(), preferences.isReminderEnabled(),
+                    preferences.getReminderTime(), preferences.getTimezone());
+        });
     }
 
     private boolean onFooterItemSelected(int menuId) {
@@ -88,6 +106,7 @@ public class MainActivity extends AppCompatActivity {
     /** Signs out from any screen; the toolbar action is hidden on auth screens. */
     private void signOut() {
         AppContainer.get().authRepository().logout(result -> {
+            ReminderScheduler.clear(getApplicationContext());
             if (navController == null) {
                 return;
             }

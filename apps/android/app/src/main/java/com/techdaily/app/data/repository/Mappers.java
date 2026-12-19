@@ -8,6 +8,7 @@ import com.techdaily.app.model.ActivityEntry;
 import com.techdaily.app.model.Bookmark;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
+import com.techdaily.app.model.CodeExecution;
 import com.techdaily.app.model.ChallengeHint;
 import com.techdaily.app.model.ChallengeLanguageVersion;
 import com.techdaily.app.model.DailyContent;
@@ -175,6 +176,21 @@ final class Mappers {
             }
         }
         return result;
+    }
+
+    @NonNull
+    static CodeExecution toCodeExecution(@Nullable ApiDtos.CodeExecution dto) {
+        if (dto == null) {
+            return new CodeExecution("", "", "", "", null, null, false);
+        }
+        return new CodeExecution(
+                valueOrEmpty(dto.language),
+                valueOrEmpty(dto.stdout),
+                valueOrEmpty(dto.stderr),
+                valueOrEmpty(dto.compileOutput),
+                dto.exitCode,
+                dto.status,
+                Boolean.TRUE.equals(dto.timedOut));
     }
 
     @NonNull

@@ -1,5 +1,8 @@
 package com.techdaily.app.ui.preferences;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
@@ -9,12 +12,14 @@ import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.techdaily.app.R;
 import com.techdaily.app.databinding.ViewPreferencesSectionBinding;
 import com.techdaily.app.model.ProgrammingLanguage;
 import com.techdaily.app.model.UserPreferences;
+import com.techdaily.app.reminders.ReminderScheduler;
 import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.viewmodel.PreferencesViewModel;
 
@@ -27,6 +32,9 @@ import java.util.TimeZone;
  * timezone, reminders) so Profile can show it inline.
  */
 public final class PreferencesSectionBinder {
+
+    /** Request code handled by {@link com.techdaily.app.ui.profile.ProfileFragment}. */
+    public static final int NOTIFICATION_PERMISSION_REQUEST = 1001;
 
     private final Fragment fragment;
     private final ViewPreferencesSectionBinding binding;
@@ -119,6 +127,9 @@ public final class PreferencesSectionBinder {
 
         binding.reminderSwitch.setOnCheckedChangeListener((button, checked) -> {
             binding.reminderTimeLayout.setEnabled(checked);
+            if (checked) {
+                requestNotificationPermissionIfNeeded();
+            }
             saveIfChanged();
         });
 
@@ -195,6 +206,22 @@ public final class PreferencesSectionBinder {
             formReady = true;
             lastSavedSignature = currentFormSignature();
         }
+
+        // Keep the local WorkManager chain in step with the server-side setting.
+        ReminderScheduler.sync(fragment.requireContext(), preferences.isReminderEnabled(),
+                preferences.getReminderTime(), preferences.getTimezone());
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(fragment.requireContext(),
+                Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        fragment.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                NOTIFICATION_PERMISSION_REQUEST);
     }
 
     private void renderLanguageSpinner() {

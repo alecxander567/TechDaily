@@ -18,6 +18,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "job:daily-content": "tsx src/jobs/daily-content.job.ts",
+    "job:scheduler": "tsx src/jobs/scheduler.job.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",

@@ -43,6 +43,11 @@
     <string name="timezone_label">Timezone</string>
     <string name="reminder_enabled_label">Daily reminder</string>
     <string name="reminder_time_label">Reminder time (HH:MM)</string>
+    <string name="reminder_channel_name">Daily reminder</string>
+    <string name="reminder_channel_description">A daily nudge to practice a challenge and read the insight.</string>
+    <string name="reminder_notification_title">Time for today\'s TechDaily</string>
+    <string name="reminder_notification_text">A short challenge, insight, and quiz are waiting.</string>
+    <string name="reminder_permission_denied">Notifications are off, so reminders cannot be shown. Allow notifications in Settings.</string>
     <string name="no_language">No preference</string>
 
     <!-- Coding challenges -->
@@ -51,6 +56,7 @@
     <string name="attempts_action">My attempts</string>
     <string name="attempts_title">My attempts</string>
     <string name="today_challenge_title">Today\'s challenge</string>
+    <string name="done_label">Done</string>
     <string name="previous_challenges_title">Previous challenges</string>
     <string name="no_today_challenge">No challenge is published for today yet.</string>
     <string name="no_challenges">No challenges yet. Check back soon.</string>
@@ -66,7 +72,17 @@
     <string name="language_in_use">Language: %1$s</string>
     <string name="starter_code_action">Insert starter code</string>
     <string name="solution_label">Your solution</string>
-    <string name="save_solution_action">Save solution</string>
+    <string name="output_title">Output</string>
+    <string name="output_placeholder">Run your code to see its output here.</string>
+    <string name="output_empty">The program produced no output.</string>
+    <string name="ai_review_title">AI review</string>
+    <string name="ai_review_placeholder">AI feedback appears here as you edit your solution.</string>
+    <string name="ai_review_checking">Checking your solution…</string>
+    <string name="execution_exit_code">Exit code: %1$d</string>
+    <string name="execution_timed_out">Execution timed out.</string>
+    <string name="checking_solution_action">Checking solution with AI…</string>
+    <string name="run_code_action">Run code</string>
+    <string name="running_code_action">Running your code…</string>
     <string name="complete_challenge_action">Mark complete</string>
     <string name="completed_label">Completed</string>
     <string name="in_progress_label">In progress</string>

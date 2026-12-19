@@ -5,11 +5,13 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.techdaily.app.data.repository.ChallengeRepository;
 import com.techdaily.app.data.repository.DailyContentRepository;
 import com.techdaily.app.data.repository.NewsRepository;
 import com.techdaily.app.data.repository.ProgressRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Challenge;
+import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.DailyContent;
 import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
@@ -22,12 +24,14 @@ public class HomeViewModel extends ViewModel {
 
     private final DailyContentRepository dailyContentRepository =
             AppContainer.get().dailyContentRepository();
+    private final ChallengeRepository challengeRepository = AppContainer.get().challengeRepository();
     private final NewsRepository newsRepository = AppContainer.get().newsRepository();
     private final ProgressRepository progressRepository = AppContainer.get().progressRepository();
 
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
+    private final MutableLiveData<Boolean> todayChallengeDone = new MutableLiveData<>(false);
     private final MutableLiveData<Insight> todayInsight = new MutableLiveData<>(null);
     private final MutableLiveData<Streak> streak = new MutableLiveData<>(null);
     private final MutableLiveData<String> streakError = new MutableLiveData<>(null);
@@ -49,6 +53,12 @@ public class HomeViewModel extends ViewModel {
     @NonNull
     public LiveData<Challenge> getTodayChallenge() {
         return todayChallenge;
+    }
+
+    /** True when the user has a completed attempt for today's challenge. */
+    @NonNull
+    public LiveData<Boolean> getTodayChallengeDone() {
+        return todayChallengeDone;
     }
 
     @NonNull
@@ -94,11 +104,41 @@ public class HomeViewModel extends ViewModel {
             loading.setValue(false);
             if (result.isSuccess()) {
                 DailyContent content = result.getData();
-                todayChallenge.setValue(content != null ? content.getChallenge() : null);
+                Challenge challenge = content != null ? content.getChallenge() : null;
+                todayChallenge.setValue(challenge);
                 todayInsight.setValue(content != null ? content.getInsight() : null);
+                if (challenge != null) {
+                    loadChallengeStatus(challenge.getId());
+                } else {
+                    todayChallengeDone.setValue(false);
+                }
             } else {
                 error.setValue(result.getError());
             }
+        });
+    }
+
+    /** Re-checks completion when Home comes back from the challenge screen. */
+    public void refreshChallengeStatus() {
+        Challenge challenge = todayChallenge.getValue();
+        if (challenge != null) {
+            loadChallengeStatus(challenge.getId());
+        }
+    }
+
+    private void loadChallengeStatus(@NonNull String challengeId) {
+        challengeRepository.getAttempts(challengeId, result -> {
+            if (!result.isSuccess() || result.getData() == null) {
+                return;
+            }
+            boolean done = false;
+            for (ChallengeAttempt attempt : result.getData()) {
+                if (attempt.isCompleted()) {
+                    done = true;
+                    break;
+                }
+            }
+            todayChallengeDone.setValue(done);
         });
     }
 

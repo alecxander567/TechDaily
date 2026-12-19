@@ -85,10 +85,22 @@ export const challengesRepository = {
     });
   },
 
-  saveAttempt(userId: string, challengeId: string, languageId: string, solutionText: string) {
+  saveAttempt(
+    userId: string,
+    challengeId: string,
+    languageId: string,
+    solutionText: string,
+    clearReview = false,
+  ) {
     return prisma.userChallengeAttempt.upsert({
       where: { userId_challengeId_languageId: { userId, challengeId, languageId } },
-      update: { solutionText },
+      update: {
+        solutionText,
+        // A verdict belongs to the text that was reviewed.
+        ...(clearReview
+          ? { verdict: null, reviewFeedback: null, reviewedAt: null }
+          : {}),
+      },
       create: { userId, challengeId, languageId, solutionText },
       include: attemptInclude,
     });

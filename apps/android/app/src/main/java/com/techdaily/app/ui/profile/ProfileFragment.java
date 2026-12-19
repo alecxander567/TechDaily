@@ -1,10 +1,12 @@
 package com.techdaily.app.ui.profile;
 
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.techdaily.app.R;
+import com.techdaily.app.reminders.ReminderScheduler;
 import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.ui.preferences.PreferencesSectionBinder;
 import com.techdaily.app.ui.progress.ProgressSectionBinder;
@@ -74,6 +77,7 @@ public class ProfileFragment extends Fragment {
         });
         viewModel.getSignedOut().observe(getViewLifecycleOwner(), signedOut -> {
             if (Boolean.TRUE.equals(signedOut)) {
+                ReminderScheduler.clear(requireContext());
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.action_profileFragment_to_loginFragment);
             }
@@ -100,6 +104,18 @@ public class ProfileFragment extends Fragment {
         String displayName = binding.displayNameInput.getText() != null
                 ? binding.displayNameInput.getText().toString() : "";
         viewModel.saveDisplayName(displayName);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PreferencesSectionBinder.NOTIFICATION_PERMISSION_REQUEST
+                && (grantResults.length == 0
+                || grantResults[0] != PackageManager.PERMISSION_GRANTED)) {
+            Toast.makeText(requireContext(), R.string.reminder_permission_denied,
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override
