@@ -1,0 +1,81 @@
+# Render Blueprint for the TechDaily backend.
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repository.
+# Secrets marked sync:false are prompted in the dashboard; never commit them.
+#
+# The database is Neon PostgreSQL (not Render Postgres). Set DATABASE_URL to
+# the pooled Neon string and DIRECT_URL to the direct string.
+services:
+  - type: web
+    name: techdaily-api
+    runtime: node
+    rootDir: apps/api
+    region: singapore
+    branch: main
+    plan: free # Free instances spin down when idle; upgrade for always-on.
+    buildCommand: npm ci && npm run prisma:generate:postgres && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: techdaily-api-env
+
+  # Daily content publishing at 06:00 Asia/Manila (22:00 UTC the day before).
+  # Render cron schedules run in UTC. The job is idempotent and can also be
+  # triggered manually with: npm run job:daily-content
+  - type: cron
+    name: techdaily-daily-content
+    runtime: node
+    rootDir: apps/api
+    region: singapore
+    branch: main
+    schedule: "0 22 * * *"
+    buildCommand: npm ci && npm run prisma:generate:postgres && npm run build
+    startCommand: npm run start:worker
+    envVars:
+      - fromGroup: techdaily-api-env
+
+envVarGroups:
+  - name: techdaily-api-env
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: 15m
+      - key: REFRESH_TOKEN_TTL
+        value: 7d
+      - key: AI_PROVIDER
+        value: openrouter
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: OPENROUTER_MODEL
+        value: openrouter/auto
+      - key: CONTENT_TIMEZONE
+        value: Asia/Manila
+      - key: CONTENT_PUBLISH_TIME
+        value: "06:00"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CODE_EXECUTION_PROVIDER
+        value: judge0
+      - key: JUDGE0_API_URL
+        value: https://ce.judge0.com
+      - key: CODE_EXECUTION_RUN_TIMEOUT_MS
+        value: "3000"
+      - key: CODE_EXECUTION_COMPILE_TIMEOUT_MS
+        value: "10000"
+      - key: HACKER_NEWS_API
+        value: https://hacker-news.firebaseio.com/v0/
+      - key: ALGOLIA_HACKER_NEWS_API
+        value: https://hn.algolia.com/api/v1/
