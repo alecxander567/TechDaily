@@ -44,6 +44,18 @@ const LANGUAGE_PATTERNS: Record<string, RegExp> = {
   typescript: /^TypeScript/,
 };
 
+const PUBLIC_TOP_LEVEL_TYPE =
+  /\bpublic\s+((?:final\s+|abstract\s+|sealed\s+|non-sealed\s+)*(?:class|interface|enum|record)\b)/;
+
+/**
+ * Judge0 compiles Java in a file named Main.java. A public type with another
+ * name fails with "should be declared in a file named X.java", so the top-level
+ * type is made package-private before submission.
+ */
+export function normalizeJavaSource(code: string): string {
+  return code.replace(PUBLIC_TOP_LEVEL_TYPE, "$1");
+}
+
 function versionOf(name: string): number[] {
   const match = /(\d+(?:\.\d+)+)/.exec(name);
   return match?.[1] ? match[1].split(".").map(Number) : [];
@@ -86,7 +98,10 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
           method: "POST",
           headers: this.headers(),
           body: JSON.stringify({
-            source_code: request.code,
+            source_code:
+              request.languageSlug === "java"
+                ? normalizeJavaSource(request.code)
+                : request.code,
             language_id: languageId,
             stdin: request.stdin ?? "",
             cpu_time_limit: env.CODE_EXECUTION_RUN_TIMEOUT_MS / 1000,

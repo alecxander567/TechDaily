@@ -1,6 +1,7 @@
 package com.techdaily.app.viewmodel;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -8,7 +9,10 @@ import androidx.lifecycle.ViewModel;
 import com.techdaily.app.data.repository.AuthRepository;
 import com.techdaily.app.data.repository.UserRepository;
 import com.techdaily.app.di.AppContainer;
+import com.techdaily.app.model.ProgrammingLanguage;
 import com.techdaily.app.model.User;
+
+import java.util.List;
 
 /** Presentation state for the profile screen. */
 public class ProfileViewModel extends ViewModel {
@@ -19,6 +23,8 @@ public class ProfileViewModel extends ViewModel {
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<String> message = new MutableLiveData<>(null);
     private final MutableLiveData<User> user = new MutableLiveData<>(null);
+    private final MutableLiveData<List<ProgrammingLanguage>> languages =
+            new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> signedOut = new MutableLiveData<>(false);
 
     @NonNull
@@ -39,6 +45,11 @@ public class ProfileViewModel extends ViewModel {
     @NonNull
     public LiveData<User> getUser() {
         return user;
+    }
+
+    @NonNull
+    public LiveData<List<ProgrammingLanguage>> getLanguages() {
+        return languages;
     }
 
     @NonNull
@@ -72,6 +83,32 @@ public class ProfileViewModel extends ViewModel {
             if (result.isSuccess()) {
                 user.setValue(result.getData());
                 message.setValue("Profile updated");
+            } else {
+                error.setValue(result.getError());
+            }
+        });
+    }
+
+    public void loadLanguages() {
+        userRepository.getLanguages(result -> {
+            if (result.isSuccess()) {
+                languages.setValue(result.getData());
+            } else {
+                error.setValue(result.getError());
+            }
+        });
+    }
+
+    /** Saves the preferred programming language; null clears it. */
+    public void savePreferredLanguage(@Nullable String languageId) {
+        loading.setValue(true);
+        error.setValue(null);
+        message.setValue(null);
+        userRepository.updatePreferredLanguage(languageId, result -> {
+            loading.setValue(false);
+            if (result.isSuccess()) {
+                user.setValue(result.getData());
+                message.setValue("Programming language updated");
             } else {
                 error.setValue(result.getError());
             }

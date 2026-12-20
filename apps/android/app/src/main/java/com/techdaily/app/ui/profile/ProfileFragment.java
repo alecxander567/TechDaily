@@ -86,8 +86,8 @@ public class ProfileFragment extends Fragment {
         new ProgressSectionBinder(this, binding.progressSection, progressViewModel,
                 R.id.action_profileFragment_to_activityHistoryFragment).bind();
 
-        // Appearance is edited inline too, so no separate screen is needed.
-        new PreferencesSectionBinder(this, binding.preferencesSection).bind();
+        // Programming language and appearance are edited inline too.
+        new PreferencesSectionBinder(this, binding.preferencesSection, viewModel).bind();
     }
 
     private void saveDisplayName() {

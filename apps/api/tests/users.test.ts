@@ -43,6 +43,32 @@ describe.skipIf(!hasTestDatabase)("profile and languages", () => {
     expect(response.body.user.displayName).toBe("New Name");
   });
 
+  it("updates and clears the preferred programming language", async () => {
+    const user = await registerUser("language-pref@test.techdaily");
+    const auth = { Authorization: `Bearer ${user.accessToken}` };
+
+    const update = await request(app)
+      .patch("/api/v1/users/me")
+      .set(auth)
+      .send({ preferredLanguageId: languageId });
+    expect(update.status).toBe(200);
+    expect(update.body.user.preferredLanguageId).toBe(languageId);
+
+    const invalid = await request(app)
+      .patch("/api/v1/users/me")
+      .set(auth)
+      .send({ preferredLanguageId: "00000000-0000-0000-0000-000000000000" });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).toBe("INVALID_LANGUAGE");
+
+    const cleared = await request(app)
+      .patch("/api/v1/users/me")
+      .set(auth)
+      .send({ preferredLanguageId: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.user.preferredLanguageId).toBeNull();
+  });
+
   it("lists active programming languages only for authenticated users", async () => {
     const user = await registerUser("languages@test.techdaily");
     await prisma.programmingLanguage.create({

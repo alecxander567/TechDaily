@@ -31,6 +31,9 @@ public interface ApiService {
     @PATCH("users/me")
     Call<ApiDtos.UserResponse> updateProfile(@Body ApiDtos.UpdateProfileRequest request);
 
+    @GET("programming-languages")
+    Call<ApiDtos.LanguagesResponse> getLanguages();
+
     @GET("daily-content/today")
     Call<ApiDtos.DailyContentResponse> getTodayContent();
 

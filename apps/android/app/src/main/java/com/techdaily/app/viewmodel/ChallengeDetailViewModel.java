@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.techdaily.app.data.repository.ChallengeRepository;
+import com.techdaily.app.data.repository.UserRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
@@ -24,9 +25,10 @@ public class ChallengeDetailViewModel extends ViewModel {
 
     private final ChallengeRepository challengeRepository =
             AppContainer.get().challengeRepository();
+    private final UserRepository userRepository = AppContainer.get().userRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
-    private final MutableLiveData<Boolean> autoReviewing = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> reviewing = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> running = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<Challenge> challenge = new MutableLiveData<>(null);
@@ -40,14 +42,9 @@ public class ChallengeDetailViewModel extends ViewModel {
     private final List<ChallengeHint> allHints = new ArrayList<>();
     /** Last text the AI reviewed, per language, so an unchanged editor is not re-reviewed. */
     private final Map<String, String> lastReviewedText = new HashMap<>();
+    @Nullable
+    private String preferredLanguageId;
 
-    @Nullable
-    private String pendingReviewText;
-    @Nullable
-    private String pendingChallengeId;
-    @Nullable
-    private String pendingLanguageId;
-    private boolean reviewInFlight;
     private int reviewRequestId;
 
     @NonNull
@@ -60,10 +57,10 @@ public class ChallengeDetailViewModel extends ViewModel {
         return saving;
     }
 
-    /** True while an automatic AI review of the edited solution is in flight. */
+    /** True while an AI review of the solution is in flight. */
     @NonNull
-    public LiveData<Boolean> getAutoReviewing() {
-        return autoReviewing;
+    public LiveData<Boolean> getReviewing() {
+        return reviewing;
     }
 
     @NonNull
@@ -76,7 +73,10 @@ public class ChallengeDetailViewModel extends ViewModel {
         return challenge;
     }
 
-    /** Language used by the editor: the first version the challenge provides. */
+    /**
+     * Language used by the editor: the preferred programming language when the
+     * challenge provides it, otherwise the first available version.
+     */
     @NonNull
     public LiveData<String> getSelectedLanguageId() {
         return selectedLanguageId;
@@ -134,6 +134,13 @@ public class ChallengeDetailViewModel extends ViewModel {
                 error.setValue(result.getError());
             }
         });
+        // The preferred programming language decides which challenge version is edited.
+        userRepository.getMe(result -> {
+            if (result.isSuccess() && result.getData() != null) {
+                preferredLanguageId = result.getData().getPreferredLanguageId();
+                resolveSelectedLanguage();
+            }
+        });
         challengeRepository.getHints(challengeId, result -> {
             if (result.isSuccess() && result.getData() != null) {
                 allHints.addAll(result.getData());
@@ -177,8 +184,7 @@ public class ChallengeDetailViewModel extends ViewModel {
 
     /**
      * Explicit submit: saves the typed solution and marks the attempt complete.
-     * The AI review runs automatically as the solution changes, so it is not
-     * repeated here; pending review work is superseded by this action.
+     * A review started for older text is discarded by this action.
      */
     public void markComplete(@NonNull String challengeId, @Nullable String languageId,
                              @NonNull String solutionText) {
@@ -191,11 +197,8 @@ public class ChallengeDetailViewModel extends ViewModel {
             return;
         }
 
-        // Ignore results from an auto review that was started for older text.
+        // Ignore a review that was started for older text.
         reviewRequestId++;
-        pendingReviewText = null;
-        pendingChallengeId = null;
-        pendingLanguageId = null;
 
         saving.setValue(true);
         error.setValue(null);
@@ -220,70 +223,46 @@ public class ChallengeDetailViewModel extends ViewModel {
     }
 
     /**
-     * Debounced auto-review: saves the draft and asks the AI to review it, then
-     * updates the attempt (and therefore the AI review container). One review
-     * runs at a time; the newest text is queued behind it.
+     * Reviews the solution once after the user runs it. It never fires while
+     * typing, so the AI is only used when the user asked to see output, and an
+     * unchanged solution is not reviewed twice. Failures are surfaced through
+     * the error channel instead of being swallowed silently.
      */
-    public void autoReview(@NonNull String challengeId, @Nullable String languageId,
-                           @NonNull String solutionText) {
+    public void reviewAfterRun(@NonNull String challengeId, @Nullable String languageId,
+                               @NonNull String solutionText) {
         if (languageId == null || solutionText.trim().isEmpty()
-                || solutionText.equals(lastReviewedText.get(languageId))) {
+                || solutionText.equals(lastReviewedText.get(languageId))
+                || Boolean.TRUE.equals(reviewing.getValue())) {
             return;
         }
 
-        if (reviewInFlight) {
-            pendingReviewText = solutionText;
-            pendingChallengeId = challengeId;
-            pendingLanguageId = languageId;
-            return;
-        }
-        startAutoReview(challengeId, languageId, solutionText);
-    }
-
-    private void startAutoReview(@NonNull String challengeId, @NonNull String languageId,
-                                 @NonNull String solutionText) {
-        reviewInFlight = true;
         int requestId = ++reviewRequestId;
-        autoReviewing.setValue(true);
+        reviewing.setValue(true);
 
         challengeRepository.saveAttempt(challengeId, languageId, solutionText, saved -> {
             if (requestId != reviewRequestId) {
-                finishAutoReview();
+                reviewing.setValue(false);
                 return;
             }
             if (!saved.isSuccess()) {
-                finishAutoReview();
+                reviewing.setValue(false);
+                error.setValue(saved.getError());
                 return;
             }
 
             upsertAttempt(saved.getData());
             challengeRepository.reviewAttempt(challengeId, languageId, review -> {
-                if (requestId == reviewRequestId && review.isSuccess()) {
-                    lastReviewedText.put(languageId, solutionText);
-                    upsertAttempt(review.getData());
+                if (requestId == reviewRequestId) {
+                    if (review.isSuccess()) {
+                        lastReviewedText.put(languageId, solutionText);
+                        upsertAttempt(review.getData());
+                    } else {
+                        error.setValue(review.getError());
+                    }
                 }
-                finishAutoReview();
+                reviewing.setValue(false);
             });
         });
-    }
-
-    /** Starts the queued review, if the text changed while one was running. */
-    private void finishAutoReview() {
-        reviewInFlight = false;
-        autoReviewing.setValue(false);
-
-        String nextText = pendingReviewText;
-        String nextChallenge = pendingChallengeId;
-        String nextLanguage = pendingLanguageId;
-        pendingReviewText = null;
-        pendingChallengeId = null;
-        pendingLanguageId = null;
-
-        if (nextText != null && nextChallenge != null && nextLanguage != null
-                && !nextText.trim().isEmpty()
-                && !nextText.equals(lastReviewedText.get(nextLanguage))) {
-            startAutoReview(nextChallenge, nextLanguage, nextText);
-        }
     }
 
     public void runCode(@Nullable String languageId, @NonNull String code) {
@@ -332,6 +311,14 @@ public class ChallengeDetailViewModel extends ViewModel {
         if (versions.isEmpty()) {
             selectedLanguageId.setValue(null);
             return;
+        }
+        if (preferredLanguageId != null) {
+            for (ChallengeLanguageVersion version : versions) {
+                if (preferredLanguageId.equals(version.getLanguage().getId())) {
+                    selectedLanguageId.setValue(preferredLanguageId);
+                    return;
+                }
+            }
         }
         selectedLanguageId.setValue(versions.get(0).getLanguage().getId());
     }

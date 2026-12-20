@@ -378,7 +378,7 @@ The following is the logical data model. Exact Prisma fields, indexes, constrain
 
 | Table | Important fields | Purpose |
 |---|---|---|
-| users | id, email, password_hash, display_name, role, created_at, updated_at | Accounts |
+| users | id, email, password_hash, display_name, role, preferred_language_id, created_at, updated_at | Accounts |
 | user_preferences | id, user_id, experience_level, preferred_language_id, challenge_difficulty, timezone | User preferences |
 | programming_languages | id, name, slug, is_active | Supported languages |
 | tech_categories | id, name, slug, description | Insight categories |

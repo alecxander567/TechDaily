@@ -44,13 +44,14 @@ final class Mappers {
     @NonNull
     static User toUser(@Nullable ApiDtos.User dto) {
         if (dto == null) {
-            return new User("", "", UNKNOWN, "USER");
+            return new User("", "", UNKNOWN, "USER", null);
         }
         return new User(
                 valueOrEmpty(dto.id),
                 valueOrEmpty(dto.email),
                 dto.displayName != null ? dto.displayName : UNKNOWN,
-                dto.role != null ? dto.role : "USER");
+                dto.role != null ? dto.role : "USER",
+                dto.preferredLanguageId);
     }
 
     @NonNull

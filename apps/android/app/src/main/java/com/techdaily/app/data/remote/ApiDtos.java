@@ -29,8 +29,13 @@ public final class ApiDtos {
         public String email;
         public String displayName;
         public String role;
+        public String preferredLanguageId;
         public String createdAt;
         public String updatedAt;
+    }
+
+    public static final class LanguagesResponse {
+        public List<Language> languages;
     }
 
     public static final class AuthResponse {
@@ -68,6 +73,8 @@ public final class ApiDtos {
 
     public static final class UpdateProfileRequest {
         public String displayName;
+        // JSON element so an explicit null can clear the preference.
+        public com.google.gson.JsonElement preferredLanguageId;
     }
 
     public static final class ChallengeLanguageVersion {

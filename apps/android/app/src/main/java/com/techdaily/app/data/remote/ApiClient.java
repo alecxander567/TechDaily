@@ -33,11 +33,18 @@ public final class ApiClient {
             return;
         }
 
+        ServerWakeManager.init(context.getApplicationContext());
         tokenStorage = new TokenStorage(context.getApplicationContext());
         Gson gson = new Gson();
         OkHttpClient.Builder baseBuilder = new OkHttpClient.Builder()
                 .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                // Any answered request proves the backend is awake, even an error.
+                .addInterceptor(chain -> {
+                    okhttp3.Response response = chain.proceed(chain.request());
+                    ServerWakeManager.markServerContact();
+                    return response;
+                });
         // Debug builds only: request/response lines in Logcat ("TechDailyHttp")
         // make local API failures diagnosable without exposing anything in release.
         if (BuildConfig.DEBUG) {

@@ -82,14 +82,16 @@ enum ContentStatus {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  displayName  String   @map("display_name")
-  role         UserRole @default(USER)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  id                  String   @id @default(uuid())
+  email               String   @unique
+  passwordHash        String   @map("password_hash")
+  displayName         String   @map("display_name")
+  role                UserRole @default(USER)
+  preferredLanguageId String?  @map("preferred_language_id")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
+  preferredLanguage ProgrammingLanguage? @relation(fields: [preferredLanguageId], references: [id], onDelete: SetNull)
   refreshTokens     RefreshToken[]
   challengeAttempts UserChallengeAttempt[]
   bookmarks         Bookmark[]
@@ -108,6 +110,7 @@ model ProgrammingLanguage {
 
   challengeVersions ChallengeLanguageVersion[]
   challengeAttempts UserChallengeAttempt[]
+  users             User[]
 
   @@map("programming_languages")
 }

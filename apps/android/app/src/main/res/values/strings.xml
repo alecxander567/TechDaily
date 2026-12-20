@@ -37,9 +37,15 @@
     <string name="sign_out_action">Sign out</string>
 
     <string name="preferences_title">Preferences</string>
+    <string name="programming_language_label">Programming language</string>
+    <string name="no_language">No preference</string>
     <string name="appearance_label">Appearance</string>
     <string name="dark_mode_label">Dark mode</string>
     <string name="dark_mode_supporting">Applies to this device only.</string>
+
+    <string name="wake_message">Waking up the server. The first load after a break can take up to a minute.</string>
+    <string name="wake_failed">Could not reach the server. Check your connection and try again.</string>
+    <string name="wake_retry_action">Retry</string>
 
     <!-- Coding challenges -->
     <string name="challenges_title">Coding challenges</string>

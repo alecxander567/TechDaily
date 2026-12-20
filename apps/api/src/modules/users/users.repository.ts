@@ -5,7 +5,10 @@ export const usersRepository = {
     return prisma.user.findUnique({ where: { id } });
   },
 
-  updateProfile(id: string, data: { displayName: string }) {
+  updateProfile(
+    id: string,
+    data: { displayName?: string; preferredLanguageId?: string | null },
+  ) {
     return prisma.user.update({ where: { id }, data });
   },
 };

@@ -6,6 +6,7 @@ export function toPublicUser(user: User) {
     email: user.email,
     displayName: user.displayName,
     role: user.role,
+    preferredLanguageId: user.preferredLanguageId,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

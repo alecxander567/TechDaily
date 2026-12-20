@@ -2,8 +2,6 @@ package com.techdaily.app.ui.challenges;
 
 import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -42,8 +40,6 @@ import java.util.List;
 public class ChallengeDetailFragment extends Fragment {
 
     private static final String ARG_CHALLENGE_ID = "challengeId";
-    /** Pause after typing before the AI review is requested. */
-    private static final long AUTO_REVIEW_DELAY_MS = 1500L;
 
     @Nullable
     private FragmentChallengeDetailBinding binding;
@@ -56,12 +52,9 @@ public class ChallengeDetailFragment extends Fragment {
     private String lastLanguageId;
     @Nullable
     private AlertDialog blockingDialog;
-    private final Handler autoReviewHandler = new Handler(Looper.getMainLooper());
-    private final Runnable autoReviewTask = () -> {
-        if (challengeId != null) {
-            viewModel.autoReview(challengeId, selectedLanguageId(), solutionText());
-        }
-    };
+    /** Result of the last run in this session, kept while a review catches up. */
+    @Nullable
+    private Boolean lastRunResult;
 
     @Nullable
     @Override
@@ -85,10 +78,8 @@ public class ChallengeDetailFragment extends Fragment {
         }
 
         binding.starterCodeButton.setOnClickListener(clicked -> insertStarterCode());
-        binding.completeButton.setOnClickListener(clicked -> {
-            cancelAutoReview();
-            viewModel.markComplete(challengeId, selectedLanguageId(), solutionText());
-        });
+        binding.completeButton.setOnClickListener(clicked ->
+                viewModel.markComplete(challengeId, selectedLanguageId(), solutionText()));
         binding.runButton.setOnClickListener(clicked ->
                 viewModel.runCode(selectedLanguageId(), solutionText()));
         binding.hintButton.setOnClickListener(clicked -> viewModel.revealNextHint());
@@ -121,7 +112,6 @@ public class ChallengeDetailFragment extends Fragment {
                 clearOutput();
                 clearReviewOutput();
                 updateCompleteButtonState();
-                scheduleAutoReview();
             }
         });
 
@@ -134,7 +124,7 @@ public class ChallengeDetailFragment extends Fragment {
             binding.starterCodeButton.setEnabled(!isSaving && !versions.isEmpty());
             updateCompleteButtonState();
         });
-        viewModel.getAutoReviewing().observe(getViewLifecycleOwner(), checking -> {
+        viewModel.getReviewing().observe(getViewLifecycleOwner(), checking -> {
             if (binding == null) {
                 return;
             }
@@ -165,6 +155,10 @@ public class ChallengeDetailFragment extends Fragment {
             applyRunResult(isSuccessfulRun(execution));
             renderExecution(execution);
             viewModel.consumeExecution();
+            // The AI review is requested only after a run, never while typing.
+            if (challengeId != null) {
+                viewModel.reviewAfterRun(challengeId, selectedLanguageId(), solutionText());
+            }
         });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
@@ -197,18 +191,6 @@ public class ChallengeDetailFragment extends Fragment {
         });
 
         viewModel.load(challengeId);
-    }
-
-    private void scheduleAutoReview() {
-        autoReviewHandler.removeCallbacks(autoReviewTask);
-        if (solutionText().trim().isEmpty()) {
-            return;
-        }
-        autoReviewHandler.postDelayed(autoReviewTask, AUTO_REVIEW_DELAY_MS);
-    }
-
-    private void cancelAutoReview() {
-        autoReviewHandler.removeCallbacks(autoReviewTask);
     }
 
     private void renderChallenge(@Nullable Challenge challenge) {
@@ -245,6 +227,12 @@ public class ChallengeDetailFragment extends Fragment {
             binding.starterCodeButton.setEnabled(false);
             renderAttemptStatus(null);
             return;
+        }
+
+        if (!languageId.equals(lastLanguageId)) {
+            // A run result belongs to the language it was produced in.
+            lastRunResult = null;
+            applyRunResult(null);
         }
 
         ChallengeLanguageVersion version = versionFor(languageId);
@@ -284,7 +272,12 @@ public class ChallengeDetailFragment extends Fragment {
                     ? R.string.completed_label
                     : R.string.in_progress_label);
         }
-        applyRunResult(null);
+        // The AI verdict wins once it exists; otherwise keep the last run color.
+        if (attempt.hasReview()) {
+            applyRunResult(attempt.isCorrect());
+        } else {
+            applyRunResult(lastRunResult);
+        }
         renderReviewOutput(attempt);
         updateCompleteButtonState();
     }
@@ -388,7 +381,7 @@ public class ChallengeDetailFragment extends Fragment {
             return;
         }
         if (attempt == null || !attempt.hasReview()) {
-            if (Boolean.TRUE.equals(viewModel.getAutoReviewing().getValue())) {
+            if (Boolean.TRUE.equals(viewModel.getReviewing().getValue())) {
                 binding.reviewText.setText(R.string.ai_review_checking);
             } else {
                 clearReviewOutput();
@@ -423,6 +416,7 @@ public class ChallengeDetailFragment extends Fragment {
 
     /** Colors the editor border from the last run: green ok, red failed, null default. */
     private void applyRunResult(@Nullable Boolean correct) {
+        lastRunResult = correct;
         if (binding == null) {
             return;
         }
@@ -537,7 +531,6 @@ public class ChallengeDetailFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        cancelAutoReview();
         dismissBlockingDialog();
         binding = null;
     }
