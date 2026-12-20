@@ -31,6 +31,9 @@ public final class PreferencesSectionBinder {
 
     @Nullable
     private String preferredLanguageId;
+    /** What the spinner was last rendered with, so re-renders never save. */
+    @Nullable
+    private String renderedLanguageId;
     private boolean rendering;
 
     public PreferencesSectionBinder(@NonNull Fragment fragment,
@@ -49,7 +52,8 @@ public final class PreferencesSectionBinder {
                     public void onItemSelected(AdapterView<?> parent, View selected, int position,
                                                long id) {
                         String languageId = selectedLanguageId();
-                        if (!rendering && !Objects.equals(languageId, preferredLanguageId)) {
+                        if (!rendering && !Objects.equals(languageId, renderedLanguageId)) {
+                            renderedLanguageId = languageId;
                             viewModel.savePreferredLanguage(languageId);
                         }
                     }
@@ -106,6 +110,7 @@ public final class PreferencesSectionBinder {
                 }
             }
             binding.programmingLanguageSpinner.setSelection(selection);
+            renderedLanguageId = selection == 0 ? null : languages.get(selection - 1).getId();
         } finally {
             rendering = false;
         }

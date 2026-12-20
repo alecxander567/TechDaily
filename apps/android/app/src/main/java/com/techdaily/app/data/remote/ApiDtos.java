@@ -71,12 +71,6 @@ public final class ApiDtos {
         public String refreshToken;
     }
 
-    public static final class UpdateProfileRequest {
-        public String displayName;
-        // JSON element so an explicit null can clear the preference.
-        public com.google.gson.JsonElement preferredLanguageId;
-    }
-
     public static final class ChallengeLanguageVersion {
         public Language language;
         public String starterCode;

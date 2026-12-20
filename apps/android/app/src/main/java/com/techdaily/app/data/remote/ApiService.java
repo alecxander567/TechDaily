@@ -29,7 +29,7 @@ public interface ApiService {
     Call<ApiDtos.UserResponse> me();
 
     @PATCH("users/me")
-    Call<ApiDtos.UserResponse> updateProfile(@Body ApiDtos.UpdateProfileRequest request);
+    Call<ApiDtos.UserResponse> updateProfile(@Body okhttp3.RequestBody body);
 
     @GET("programming-languages")
     Call<ApiDtos.LanguagesResponse> getLanguages();
