@@ -21,12 +21,6 @@ enum UserRole {
   ADMIN
 }
 
-enum ExperienceLevel {
-  BEGINNER
-  INTERMEDIATE
-  ADVANCED
-}
-
 enum ChallengeDifficulty {
   EASY
   MEDIUM
@@ -96,7 +90,6 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  preferences       UserPreference?
   refreshTokens     RefreshToken[]
   challengeAttempts UserChallengeAttempt[]
   bookmarks         Bookmark[]
@@ -106,24 +99,6 @@ model User {
   @@map("users")
 }
 
-model UserPreference {
-  id                  String              @id @default(uuid())
-  userId              String              @unique @map("user_id")
-  experienceLevel     ExperienceLevel     @default(BEGINNER) @map("experience_level")
-  preferredLanguageId String?             @map("preferred_language_id")
-  challengeDifficulty ChallengeDifficulty @default(EASY) @map("challenge_difficulty")
-  reminderEnabled     Boolean             @default(false) @map("reminder_enabled")
-  reminderTime        String?             @map("reminder_time")
-  timezone            String              @default("UTC")
-  createdAt           DateTime            @default(now()) @map("created_at")
-  updatedAt           DateTime            @updatedAt @map("updated_at")
-
-  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  preferredLanguage ProgrammingLanguage? @relation(fields: [preferredLanguageId], references: [id], onDelete: SetNull)
-
-  @@map("user_preferences")
-}
-
 model ProgrammingLanguage {
   id        String   @id @default(uuid())
   name      String
@@ -131,7 +106,6 @@ model ProgrammingLanguage {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
 
-  preferences       UserPreference[]
   challengeVersions ChallengeLanguageVersion[]
   challengeAttempts UserChallengeAttempt[]
 

@@ -246,7 +246,7 @@ Follow the phases in `Architecture.md`:
 5. Daily Knowledge Quizzes
 6. Learning Progress and Activity History
 7. AI Content Generation
-8. Scheduling, Publishing, and Reminders
+8. Scheduling and Publishing
 9. Admin Content Management
 10. Quality Assurance and Deployment
 

@@ -1,0 +1,10 @@
+<resources>
+    <!--
+        Code editor syntax colors for dark surfaces. The light values in
+        values/colors.xml are too dark to read on the dark theme.
+    -->
+    <color name="td_code_keyword">#FFB4B8</color>
+    <color name="td_code_string">#8BD18F</color>
+    <color name="td_code_comment">#B0A8A8</color>
+    <color name="td_code_number">#90CAF9</color>
+</resources>

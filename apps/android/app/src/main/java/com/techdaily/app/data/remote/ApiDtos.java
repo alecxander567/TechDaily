@@ -24,16 +24,6 @@ public final class ApiDtos {
         public String slug;
     }
 
-    public static final class Preferences {
-        public String experienceLevel;
-        public String preferredLanguageId;
-        public Language preferredLanguage;
-        public String challengeDifficulty;
-        public boolean reminderEnabled;
-        public String reminderTime;
-        public String timezone;
-    }
-
     public static final class User {
         public String id;
         public String email;
@@ -41,7 +31,6 @@ public final class ApiDtos {
         public String role;
         public String createdAt;
         public String updatedAt;
-        public Preferences preferences;
     }
 
     public static final class AuthResponse {
@@ -51,14 +40,6 @@ public final class ApiDtos {
 
     public static final class UserResponse {
         public User user;
-    }
-
-    public static final class PreferencesResponse {
-        public Preferences preferences;
-    }
-
-    public static final class LanguagesResponse {
-        public List<Language> languages;
     }
 
     public static final class ErrorDetail {
@@ -87,15 +68,6 @@ public final class ApiDtos {
 
     public static final class UpdateProfileRequest {
         public String displayName;
-    }
-
-    public static final class UpdatePreferencesRequest {
-        public String experienceLevel;
-        public String preferredLanguageId;
-        public String challengeDifficulty;
-        public Boolean reminderEnabled;
-        public String reminderTime;
-        public String timezone;
     }
 
     public static final class ChallengeLanguageVersion {

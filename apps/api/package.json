@@ -10,7 +10,10 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json",
+    "build:production": "npm run prisma:generate:postgres && npm run build",
     "start": "node dist/server.js",
+    "start:worker": "node dist/jobs/daily-content.job.js",
+    "start:scheduler": "node dist/jobs/scheduler.job.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -22,6 +25,9 @@
     "job:scheduler": "tsx src/jobs/scheduler.job.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:generate:postgres": "node scripts/postgres-schema.mjs && prisma generate --schema prisma/postgres/schema.prisma",
+    "prisma:migrate:postgres": "node scripts/postgres-schema.mjs && prisma migrate deploy --schema prisma/postgres/schema.prisma",
+    "prisma:status:postgres": "node scripts/postgres-schema.mjs && prisma migrate status --schema prisma/postgres/schema.prisma",
     "prisma:seed": "prisma db seed",
     "prisma:studio": "prisma studio"
   },

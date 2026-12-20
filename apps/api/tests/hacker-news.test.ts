@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isTechRelated,
   mergeStories,
   type HackerNewsStory,
 } from "../src/integrations/hacker-news/hacker-news.client";
@@ -46,6 +47,21 @@ describe("mergeStories", () => {
 
   it("returns an empty list when there are no sources", () => {
     expect(mergeStories()).toEqual([]);
+  });
+});
+
+describe("isTechRelated", () => {
+  it("keeps technology stories", () => {
+    expect(isTechRelated({ title: "Show HN: I built a database in Rust", url: "https://github.com/a/b" })).toBe(true);
+    expect(isTechRelated({ title: "Postgres 18 performance improvements", url: "https://example.com" })).toBe(true);
+    expect(isTechRelated({ title: "Ask HN: How do you handle on-call?", url: null })).toBe(true);
+  });
+
+  it("drops sports, politics, entertainment, and crime", () => {
+    expect(isTechRelated({ title: "Lakers trade rumor roundup", url: "https://espn.com/nba/story" })).toBe(false);
+    expect(isTechRelated({ title: "Senate passes the budget bill", url: "https://example.com" })).toBe(false);
+    expect(isTechRelated({ title: "New Marvel movie breaks box office records", url: "https://example.com" })).toBe(false);
+    expect(isTechRelated({ title: "Suspect arrested after robbery", url: "https://example.com" })).toBe(false);
   });
 });
 

@@ -28,7 +28,7 @@
             android:layout_marginStart="10dp"
             android:text="@string/app_name"
             android:textAppearance="?attr/textAppearanceTitleLarge"
-            android:textColor="@color/td_black"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <View
@@ -42,11 +42,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/sign_out_action"
-            android:textColor="@color/td_red"
+            android:textColor="?attr/colorPrimary"
             app:icon="@drawable/ic_sign_out"
             app:iconGravity="textStart"
             app:iconPadding="4dp"
-            app:iconTint="@color/td_red" />
+            app:iconTint="?attr/colorPrimary" />
     </LinearLayout>
 
     <androidx.fragment.app.FragmentContainerView

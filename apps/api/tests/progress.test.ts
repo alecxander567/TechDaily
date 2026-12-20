@@ -1,6 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
+import { env } from "../src/config/env";
 import { prisma } from "../src/database/prisma";
 import { addDays, calendarDateToUtc, dateInTimeZone, startOfWeek } from "../src/shared/utils/date";
 import { hasTestDatabase, resetDatabase } from "./test-db";
@@ -162,7 +163,7 @@ describe.skipIf(!hasTestDatabase)("learning progress", () => {
     const overview = await request(app).get("/api/v1/progress/overview").set(auth(token));
     expect(overview.status).toBe(200);
     expect(overview.body.overview).toMatchObject({
-      timezone: "UTC",
+      timezone: env.CONTENT_TIMEZONE,
       streak: { current: 1, longest: 1, activeToday: true },
       totals: { activeDays: 1, challengesCompleted: 1, quizzesCompleted: 0 },
     });
@@ -263,19 +264,12 @@ describe.skipIf(!hasTestDatabase)("learning progress", () => {
     expect(streak.body.streak).toMatchObject({ current: 3, longest: 4, today });
   });
 
-  it("dates activities in the user's timezone", async () => {
+  it("dates activities in the content timezone", async () => {
     const { token, userId } = await registerUser("progress-timezone@test.techdaily");
-    const timezone = "Pacific/Kiritimati";
 
-    const updated = await request(app)
-      .put("/api/v1/users/me/preferences")
-      .set(auth(token))
-      .send({ timezone });
-    expect(updated.status).toBe(200);
-
-    const before = dateInTimeZone(timezone);
+    const before = dateInTimeZone(env.CONTENT_TIMEZONE);
     await completeChallenge(token);
-    const after = dateInTimeZone(timezone);
+    const after = dateInTimeZone(env.CONTENT_TIMEZONE);
 
     const activity = await prisma.dailyActivity.findFirstOrThrow({ where: { userId } });
     const recorded = activity.activityDate.toISOString().slice(0, 10);

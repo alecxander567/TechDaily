@@ -37,8 +37,55 @@ interface AlgoliaHit {
 }
 
 const REQUEST_TIMEOUT_MS = 10_000;
-const CANDIDATE_MULTIPLIER = 2;
+// Extra candidates because non-tech stories are filtered out before ranking.
+const CANDIDATE_MULTIPLIER = 3;
 const UNKNOWN_AUTHOR = "unknown";
+
+// Hacker News is tech-focused, but its front page also carries general news.
+// These heuristics keep the daily feed on technology without requiring a story
+// to match an allowlist (which would drop legitimate niche tech posts).
+const NON_TECH_DOMAINS = [
+  "espn.com",
+  "si.com",
+  "cbssports.com",
+  "bleacherreport.com",
+  "tmz.com",
+  "people.com",
+  "eonline.com",
+  "usmagazine.com",
+];
+
+const NON_TECH_TITLE_PATTERNS = [
+  /\b(nfl|nba|mlb|nhl|wnba|fifa|uefa|olympics?|world cup|super bowl|playoffs?|touchdown|home run|wicket)\b/i,
+  /\b(election|electoral vote|senate|senator|congress(man|woman)?|parliament|prime minister|president(ial)?|white house|government shutdown)\b/i,
+  /\b(actor|actress|celebrity|box office|movie|film|tv show|series finale|album|singer|rapper|grammy|oscars?|emmys?)\b/i,
+  /\b(war in|war crime|airstrike|missile strike|troops|military strike|ceasefire)\b/i,
+  /\b(murder|homicide|shooting|robbery|arrested|sentenced)\b/i,
+  /\b(kardashian|royal family|dating|wedding|divorce)\b/i,
+];
+
+function hostOf(url: string | null): string | null {
+  if (!url) {
+    return null;
+  }
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when a story looks technology-related. Used before ranking so the
+ * daily feed is not filled with sports, politics, or entertainment links.
+ */
+export function isTechRelated(story: Pick<HackerNewsStory, "title" | "url">): boolean {
+  const host = hostOf(story.url);
+  if (host && NON_TECH_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))) {
+    return false;
+  }
+  return !NON_TECH_TITLE_PATTERNS.some((pattern) => pattern.test(story.title));
+}
 
 async function getJson<T>(baseUrl: string, path: string): Promise<T> {
   const response = await fetch(new URL(path, baseUrl), {
@@ -163,7 +210,9 @@ export const hackerNewsClient = {
       throw new Error("Hacker News sources are unavailable");
     }
 
-    const ranked = mergeStories(...sources).slice(0, limit);
+    const ranked = mergeStories(...sources)
+      .filter(isTechRelated)
+      .slice(0, limit);
     return Promise.all(
       ranked.map(async (story) => ({
         ...story,

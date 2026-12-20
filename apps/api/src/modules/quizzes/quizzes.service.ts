@@ -138,7 +138,7 @@ export const quizzesService = {
     });
 
     const score = evaluated.filter((response) => response.isCorrect).length;
-    const activityDate = await activityDateForUser(userId);
+    const activityDate = activityDateForUser();
     const submitted = await quizzesRepository.submitAttempt(attemptId, score, evaluated, {
       userId,
       activityDate,

@@ -1,26 +1,9 @@
 <resources>
-    <!-- Light theme for now; dark mode is a planned later enhancement. -->
-    <style name="Theme.TechDaily" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Brand palette mapped to Material 3 roles. -->
-        <item name="colorPrimary">@color/td_red</item>
-        <item name="colorOnPrimary">@color/td_white</item>
-        <item name="colorPrimaryContainer">@color/td_maroon</item>
-        <item name="colorOnPrimaryContainer">@color/td_white</item>
-
-        <item name="colorSecondary">@color/td_maroon</item>
-        <item name="colorOnSecondary">@color/td_white</item>
-        <item name="colorSecondaryContainer">@color/td_gray</item>
-        <item name="colorOnSecondaryContainer">@color/td_charcoal</item>
-
-        <item name="colorTertiary">@color/td_charcoal</item>
-        <item name="colorOnTertiary">@color/td_white</item>
-        <item name="colorTertiaryContainer">@color/td_gray</item>
-        <item name="colorOnTertiaryContainer">@color/td_charcoal</item>
-
-        <item name="colorOutline">@color/td_charcoal</item>
-        <item name="colorSurfaceVariant">@color/td_gray</item>
-        <item name="colorOnSurfaceVariant">@color/td_charcoal</item>
-
+    <!--
+        Shared base: typography and component defaults. The light/dark variants
+        below only remap the brand palette to Material 3 color roles.
+    -->
+    <style name="Base.Theme.TechDaily" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Inter as the app typeface. -->
         <item name="fontFamily">@font/inter</item>
         <item name="android:fontFamily">@font/inter</item>
@@ -46,5 +29,28 @@
         <item name="textAppearanceSubtitle1">@style/TextAppearance.TechDaily.Subtitle1</item>
         <item name="textAppearanceSubtitle2">@style/TextAppearance.TechDaily.Subtitle2</item>
         <item name="textAppearanceOverline">@style/TextAppearance.TechDaily.Overline</item>
+    </style>
+
+    <!-- Light theme. -->
+    <style name="Theme.TechDaily" parent="Base.Theme.TechDaily">
+        <!-- Brand palette mapped to Material 3 roles. -->
+        <item name="colorPrimary">@color/td_red</item>
+        <item name="colorOnPrimary">@color/td_white</item>
+        <item name="colorPrimaryContainer">@color/td_maroon</item>
+        <item name="colorOnPrimaryContainer">@color/td_white</item>
+
+        <item name="colorSecondary">@color/td_maroon</item>
+        <item name="colorOnSecondary">@color/td_white</item>
+        <item name="colorSecondaryContainer">@color/td_gray</item>
+        <item name="colorOnSecondaryContainer">@color/td_charcoal</item>
+
+        <item name="colorTertiary">@color/td_charcoal</item>
+        <item name="colorOnTertiary">@color/td_white</item>
+        <item name="colorTertiaryContainer">@color/td_gray</item>
+        <item name="colorOnTertiaryContainer">@color/td_charcoal</item>
+
+        <item name="colorOutline">@color/td_charcoal</item>
+        <item name="colorSurfaceVariant">@color/td_gray</item>
+        <item name="colorOnSurfaceVariant">@color/td_charcoal</item>
     </style>
 </resources>

@@ -37,18 +37,9 @@
     <string name="sign_out_action">Sign out</string>
 
     <string name="preferences_title">Preferences</string>
-    <string name="experience_label">Experience level</string>
-    <string name="difficulty_label">Challenge difficulty</string>
-    <string name="language_label">Preferred language</string>
-    <string name="timezone_label">Timezone</string>
-    <string name="reminder_enabled_label">Daily reminder</string>
-    <string name="reminder_time_label">Reminder time (HH:MM)</string>
-    <string name="reminder_channel_name">Daily reminder</string>
-    <string name="reminder_channel_description">A daily nudge to practice a challenge and read the insight.</string>
-    <string name="reminder_notification_title">Time for today\'s TechDaily</string>
-    <string name="reminder_notification_text">A short challenge, insight, and quiz are waiting.</string>
-    <string name="reminder_permission_denied">Notifications are off, so reminders cannot be shown. Allow notifications in Settings.</string>
-    <string name="no_language">No preference</string>
+    <string name="appearance_label">Appearance</string>
+    <string name="dark_mode_label">Dark mode</string>
+    <string name="dark_mode_supporting">Applies to this device only.</string>
 
     <!-- Coding challenges -->
     <string name="challenges_title">Coding challenges</string>

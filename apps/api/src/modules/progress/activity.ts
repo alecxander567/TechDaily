@@ -1,7 +1,6 @@
 import type { ActivityType, Prisma } from "@prisma/client";
+import { env } from "../../config/env";
 import { calendarDateToUtc, dateInTimeZone } from "../../shared/utils/date";
-import { safeTimeZone } from "../../shared/utils/timezone";
-import { preferencesRepository } from "../preferences/preferences.repository";
 
 export interface CompletedActivityInput {
   userId: string;
@@ -12,14 +11,12 @@ export interface CompletedActivityInput {
 }
 
 /**
- * Resolves "today" for the user as a DATE value. The user's preference
- * timezone decides the calendar date, so a completion just before midnight
- * counts toward the correct day. Falls back to UTC when no preference exists.
+ * Resolves "today" as a DATE value in the global content timezone. The same
+ * calendar date drives daily content, so a completion near midnight counts
+ * toward the same day the user is reading.
  */
-export async function activityDateForUser(userId: string): Promise<Date> {
-  const preference = await preferencesRepository.findByUserId(userId);
-  const timezone = safeTimeZone(preference?.timezone);
-  return calendarDateToUtc(dateInTimeZone(timezone));
+export function activityDateForUser(): Date {
+  return calendarDateToUtc(dateInTimeZone(env.CONTENT_TIMEZONE));
 }
 
 /**

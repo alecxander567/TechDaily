@@ -109,7 +109,7 @@ It is **not** a course platform, coding competition, or certification applicatio
 - Daily activity and streak tracking.
 - AI-assisted content generation, validation, and scheduled publishing.
 - Basic admin content review and publishing workflow.
-- Daily reminder settings; push notifications (Firebase Cloud Messaging) can be deferred if notification setup complicates the MVP. Local reminders via WorkManager are the simpler first option.
+- Device-local dark mode.
 
 ### 3.2 Explicitly out of scope for the first release
 
@@ -200,7 +200,6 @@ flowchart TB
 | Mobile architecture | MVVM (ViewModel + LiveData) | Separation of UI and logic |
 | Networking | Retrofit + OkHttp + Gson | REST client and JSON mapping |
 | Secure storage | EncryptedSharedPreferences (Android Keystore) | Token persistence |
-| Reminders | WorkManager (local) / Firebase Cloud Messaging (push, optional) | Daily reminders |
 | Server | Node.js | JavaScript runtime |
 | Backend framework | Express.js | REST API |
 | Backend language | TypeScript | Type-safe backend |
@@ -222,7 +221,6 @@ flowchart TB
 
 - Choose `minSdk`, `targetSdk`, and `compileSdk` in Phase 1. Check current Google Play target-API requirements before release, and make sure the chosen Android Gradle Plugin, Gradle, and JDK versions are compatible.
 - Java is the project language. Jetpack libraries used must support Java (avoid APIs that are Kotlin-only, such as coroutine-based or Jetpack Compose APIs). Use Java-friendly alternatives (LiveData, executors, Retrofit callbacks).
-- Android 13+ requires the runtime `POST_NOTIFICATIONS` permission for notifications; Android also restricts exact alarms and background work. Prefer WorkManager for daily reminders.
 - Cleartext HTTP is blocked by default. Allow it only in the debug build (via a debug network security config) for talking to the local API; release builds use HTTPS only.
 - Android is the only supported client. Because the backend is a platform-neutral REST API, a client for another platform could be added later without changing the backend contract.
 
@@ -249,7 +247,7 @@ The app uses **Inter** (`res/font/inter.ttf`, SIL Open Font License, see `apps/a
 
 ### Theme mode
 
-The MVP ships with **light mode only** (`Theme.Material3.Light.NoActionBar`). Dark mode is a planned later enhancement; when it is added, reintroduce `values-night` resources with the same palette roles.
+The app supports **light and dark themes**. `values/themes.xml` maps the brand palette to Material 3 roles for light mode and `values-night/themes.xml` remaps them for dark surfaces; both inherit typography from `Base.Theme.TechDaily` (`Theme.Material3.DayNight.NoActionBar`). A device-local **Dark mode** switch in the preferences section stores the choice in `SharedPreferences` (`ThemePreferences`) and applies it with `AppCompatDelegate`. It is not synced to the backend. "Off" keeps the app light even when the device is dark, preserving the original light-only default.
 
 ## 7. Application Structure
 
@@ -381,7 +379,7 @@ The following is the logical data model. Exact Prisma fields, indexes, constrain
 | Table | Important fields | Purpose |
 |---|---|---|
 | users | id, email, password_hash, display_name, role, created_at, updated_at | Accounts |
-| user_preferences | id, user_id, experience_level, preferred_language_id, challenge_difficulty, reminder_enabled, reminder_time, timezone | User preferences |
+| user_preferences | id, user_id, experience_level, preferred_language_id, challenge_difficulty, timezone | User preferences |
 | programming_languages | id, name, slug, is_active | Supported languages |
 | tech_categories | id, name, slug, description | Insight categories |
 | daily_contents | id, content_date, timezone_policy, challenge_id, insight_id, status, published_at | Groups the daily set |
@@ -621,7 +619,7 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 - Password hashing and token handling.
 - Secure token persistence in the Android app (EncryptedSharedPreferences).
 - Profile and preference screens.
-- Preferred language, difficulty, experience level, timezone, reminder settings.
+- Preferred language, difficulty, experience level, timezone.
 - Route protection and ownership tests.
 
 **Exit criteria:** A user can create an account, sign in, persist a session securely, update preferences, and sign out.
@@ -693,13 +691,13 @@ Each phase should be implemented, tested, documented, and reviewed before starti
 
 **Exit criteria:** Content is prepared and published reliably without a user opening the app or triggering AI generation.
 
-**Status:** Implemented with an idempotent publishing service, a one-shot cron-friendly job and a long-running scheduler, structured job logs, and local WorkManager reminders on Android. Backend and Android automated checks pass; device testing of the reminder notification remains manual.
+**Status:** Implemented with an idempotent publishing service, a one-shot cron-friendly job and a long-running scheduler, and structured job logs. The Android reminder feature from this phase was removed on 2026-12-20 (see the Phase 8 decisions). Backend and Android automated checks pass.
 
 ### Phase 9 — Admin Content Management (removed)
 
 TechDaily has no admin access, so this phase is dropped. Content is generated and validated automatically (Phase 7), and its audit trail lives in `content_generation_runs`.
 
-### Phase 10 — Quality Assurance and Deployment
+### Phase 10 — Quality Assurance and Deployment 🚧 In progress
 - Full regression testing.
 - Security and authorization review.
 - Performance and error-state review.
@@ -711,6 +709,8 @@ TechDaily has no admin access, so this phase is dropped. Content is generated an
 - Add monitoring, backups, and operational documentation.
 
 **Exit criteria:** The production app uses Neon PostgreSQL, the backend is deployed securely, scheduled jobs work, and core user journeys pass acceptance tests.
+
+**Status:** Deployment configuration is implemented: a PostgreSQL schema/migration workflow with a committed baseline, production environment validation, database readiness endpoint, proxy/CORS settings, a multi-stage Dockerfile, Android release signing/R8 rules, and `Deployment.md`. The phase is not complete until the Neon project, hosted backend, signed AAB, and device acceptance tests are done with real credentials.
 
 ## 14. Environment Configuration
 
@@ -801,13 +801,13 @@ These decisions should be documented when the relevant phase begins:
    same attempt done. Multiple submissions can be reconsidered later.
 2. ~~Whether the daily content publishing date is global (`Asia/Manila` initially) or based on each user's timezone.~~
    **Resolved (Phase 3):** the daily content date is global and evaluated in `CONTENT_TIMEZONE`
-   (`Asia/Manila` initially). Per-user timezones are used for preferences and, later, reminders.
+   (`Asia/Manila` initially). Per-user timezones are used for preferences and daily activity dates.
 3. ~~Whether account verification and password reset are required for the first public release.~~
    **Resolved (Phase 2):** deferred. Phase 2 implements registration, login, logout, refresh,
    and preferences. Email verification and password reset require an email provider and will
    be decided before public launch.
 4. ~~Whether reminders use local notifications (WorkManager) or push notifications (Firebase Cloud Messaging).~~
-   **Resolved (Phase 8):** local notifications via WorkManager. See the Phase 8 decisions above.
+   **Resolved (Phase 8):** local notifications via WorkManager. **Removed (2026-12-20):** the reminder feature was dropped entirely; no notifications are scheduled.
 5. Whether the admin interface is a protected web dashboard or a minimal internal tool.
 6. Whether AI-generated content requires human approval for every item or only after quality checks and sampling.
 7. ~~Whether PostgreSQL production migration uses a separate Prisma schema/configuration and migration history or a controlled schema synchronization workflow.~~
@@ -932,6 +932,10 @@ Additional Phase 8 decisions:
   logged and never block the daily challenge or insight.
 - Monitoring uses structured JSON log lines from the jobs plus the existing
   `content_generation_runs` audit rows; there is no admin dashboard to inspect.
+- Reminders were removed on 2026-12-20 (product decision). The Android WorkManager chain, the
+  notification channel and permission handling, the `reminderEnabled`/`reminderTime` preferences
+  (API fields and both database schemas), and the WorkManager dependency were deleted. Content
+  scheduling and progress tracking are unaffected.
 
 Post-Phase 8 enhancement: sandboxed code execution (product decision, 2026-12-19):
 
@@ -953,5 +957,30 @@ Post-Phase 8 enhancement: sandboxed code execution (product decision, 2026-12-19
 - Sending code to a hosted sandbox is a third-party data flow. The public Judge0 CE instance is
   intended for development and evaluation; production should use a self-hosted or contracted
   sandbox before relying on it.
+
+Additional Phase 10 decisions:
+
+- `prisma/schema.prisma` stays the single source of truth for the data model with the MySQL
+  provider for local development. `scripts/postgres-schema.mjs` generates the PostgreSQL variant
+  (datasource only, including Neon's `directUrl`), and the PostgreSQL migration history lives in
+  `prisma/postgres/migrations` with a committed baseline. The generated schema is git-ignored so
+  the two model definitions cannot drift.
+- `DATABASE_URL` is the pooled Neon connection used by the API; `DIRECT_URL` is the direct
+  connection used only by Prisma migrations. Production builds generate the Prisma client from
+  the PostgreSQL schema, because the generated client embeds the datasource provider.
+- `NODE_ENV=production` validates required configuration at startup (`DATABASE_URL`, both JWT
+  secrets, each at least 32 characters) instead of failing later at the first request.
+- `GET /health/ready` pings the database and returns 503 when it is unavailable; `GET /health`
+  stays a pure liveness check.
+- CORS is only enabled for explicit `CORS_ORIGINS`. Native Android clients send no Origin, so
+  production sends no CORS headers unless a browser client is added. `TRUST_PROXY` configures
+  the proxy hop count so rate limiting sees the real client IP.
+- One Docker image serves the API, the daily worker, and the scheduler by overriding the
+  command. The worker and the scheduler are alternatives, not both.
+- Android release signing reads `apps/android/keystore.properties` (git-ignored); without it the
+  release build is unsigned. The release API URL and version come from Gradle properties so a
+  build never ships a localhost URL by accident.
+- Phase 10 is not marked complete until deployment and device acceptance tests are done; the
+  repository configuration alone does not satisfy its exit criteria.
 
 Do not silently make major product or data-model decisions. Record the decision and its rationale in this document.

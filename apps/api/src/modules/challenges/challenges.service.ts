@@ -106,7 +106,7 @@ export const challengesService = {
       throw new AppError(404, "NOT_FOUND", "Save a solution before marking the challenge complete");
     }
 
-    const activityDate = await activityDateForUser(userId);
+    const activityDate = activityDateForUser();
     const attempt = await challengesRepository.completeAttempt(
       userId,
       challengeId,

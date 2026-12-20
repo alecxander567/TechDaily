@@ -1,9 +1,7 @@
 package com.techdaily.app.util;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -31,26 +29,5 @@ public class FormValidatorTest {
                 FormValidator.registration("User", "user@example.com", "password123", "password124"));
         assertNull(FormValidator.registration(
                 "User", "user@example.com", "password123", "password123"));
-    }
-
-    @Test
-    public void timeValidationUsesTwentyFourHourFormat() {
-        assertTrue(FormValidator.isValidTime("00:00"));
-        assertTrue(FormValidator.isValidTime("23:59"));
-        assertFalse(FormValidator.isValidTime("24:00"));
-        assertFalse(FormValidator.isValidTime("7:30"));
-        assertFalse(FormValidator.isValidTime("08:60"));
-    }
-
-    @Test
-    public void preferencesRequireTimezoneAndReminderTimeWhenEnabled() {
-        assertEquals("Timezone is required",
-                FormValidator.preferences("", false, ""));
-        assertEquals("Reminder time is required when reminders are enabled",
-                FormValidator.preferences("Asia/Manila", true, ""));
-        assertEquals("Reminder time must use HH:MM",
-                FormValidator.preferences("Asia/Manila", true, "8:30"));
-        assertNull(FormValidator.preferences("Asia/Manila", true, "08:30"));
-        assertNull(FormValidator.preferences("Asia/Manila", false, ""));
     }
 }

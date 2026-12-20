@@ -1,0 +1,28 @@
+<resources>
+    <!--
+        Dark theme: the same brand palette with roles adjusted for contrast on
+        dark surfaces. The base style supplies typography (values/themes.xml).
+    -->
+    <style name="Theme.TechDaily" parent="Base.Theme.TechDaily">
+        <item name="colorPrimary">@color/td_red_light</item>
+        <item name="colorOnPrimary">@color/td_black</item>
+        <item name="colorPrimaryContainer">@color/td_maroon</item>
+        <item name="colorOnPrimaryContainer">@color/td_white</item>
+
+        <item name="colorSecondary">@color/td_gray</item>
+        <item name="colorOnSecondary">@color/td_black</item>
+        <item name="colorSecondaryContainer">@color/td_charcoal</item>
+        <item name="colorOnSecondaryContainer">@color/td_white</item>
+
+        <item name="colorTertiary">@color/td_gray</item>
+        <item name="colorOnTertiary">@color/td_black</item>
+        <item name="colorTertiaryContainer">@color/td_charcoal</item>
+        <item name="colorOnTertiaryContainer">@color/td_white</item>
+
+        <item name="colorOutline">@color/td_gray</item>
+        <item name="colorSurface">@color/td_black</item>
+        <item name="colorOnSurface">@color/td_white</item>
+        <item name="colorSurfaceVariant">@color/td_charcoal</item>
+        <item name="colorOnSurfaceVariant">@color/td_gray</item>
+    </style>
+</resources>

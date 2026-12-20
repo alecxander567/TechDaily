@@ -31,15 +31,6 @@ public interface ApiService {
     @PATCH("users/me")
     Call<ApiDtos.UserResponse> updateProfile(@Body ApiDtos.UpdateProfileRequest request);
 
-    @GET("users/me/preferences")
-    Call<ApiDtos.PreferencesResponse> getPreferences();
-
-    @PUT("users/me/preferences")
-    Call<ApiDtos.PreferencesResponse> updatePreferences(@Body ApiDtos.UpdatePreferencesRequest request);
-
-    @GET("programming-languages")
-    Call<ApiDtos.LanguagesResponse> getLanguages();
-
     @GET("daily-content/today")
     Call<ApiDtos.DailyContentResponse> getTodayContent();
 

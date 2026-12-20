@@ -79,9 +79,9 @@ Development is divided into ten phases:
 5. **Daily Knowledge Quizzes** ✅ Complete — AI-generated quizzes, answer submission, scoring, and explanations.
 6. **Learning Progress and Activity History** ✅ Complete — activity records, timezone-aware streaks, summaries, and progress screens.
 7. **AI Content Generation** ✅ Complete — structured prompts, validation, duplicate checks, audited generation runs, bounded retries, and fallback content.
-8. **Scheduling, Publishing, and Reminders** ✅ Complete — scheduled content worker, idempotent publishing, and local daily reminders.
+8. **Scheduling and Publishing** ✅ Complete — scheduled content worker and idempotent publishing. (Local daily reminders were part of this phase and were later removed.)
 9. **Admin Content Management** ❌ Removed — TechDaily has no admin access.
-10. **Quality Assurance and Deployment** — regression/security testing, Neon PostgreSQL validation, backend deployment, and Google Play distribution.
+10. **Quality Assurance and Deployment** 🚧 In progress — deployment configuration is prepared (PostgreSQL migration workflow, production API configuration, Dockerfile, Android release signing); Neon setup, backend deployment, and Google Play distribution are pending. See `Deployment.md`.
 
 Read `Architecture.md` for detailed tasks and exit criteria for every phase. Complete and validate one phase before moving to the next.
 
@@ -264,6 +264,7 @@ Never commit database connection strings or production credentials.
 | `NODE_ENV` | Runtime environment |
 | `PORT` | API port |
 | `DATABASE_URL` | Current environment's database connection |
+| `DIRECT_URL` | Neon direct (non-pooled) connection used only by Prisma migrations |
 | `TEST_DATABASE_URL` | Dedicated MySQL database used by backend integration tests |
 | `JWT_ACCESS_SECRET` | Access-token signing secret |
 | `JWT_REFRESH_SECRET` | Refresh-token signing secret |
@@ -285,6 +286,8 @@ Never commit database connection strings or production credentials.
 | `CODE_EXECUTION_COMPILE_TIMEOUT_MS` | Compile time limit enforced by the sandbox |
 | `HACKER_NEWS_API` | Hacker News Firebase API base URL for the daily news feed |
 | `ALGOLIA_HACKER_NEWS_API` | Algolia Hacker News search API base URL for the daily news feed |
+| `CORS_ORIGINS` | Optional comma-separated browser origins (native Android does not use CORS) |
+| `TRUST_PROXY` | Proxy hop count (`true` for one) so rate limiting sees real client IPs |
 
 ### Android
 
@@ -350,20 +353,21 @@ Not included initially:
 | Document | Description |
 |---|---|
 | `Architecture.md` | System architecture, database design, API plan, security, and development phases |
+| `Deployment.md` | Neon PostgreSQL, backend deployment, Android release, and operations runbook |
 | `AGENTS.md` | Rules for AI coding agents and contributors |
 | `Skills.md` | Project-specific technical knowledge and implementation guidelines |
 | `README.md` | Product overview and setup instructions |
 
 ## Current Project Status
 
-**Status:** Phases 1–8 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history; AI content generation; scheduling, publishing, and reminders). TechDaily has no admin access; admin content management was dropped.
+**Status:** Phases 1–8 complete (project foundation; authentication and user preferences; daily coding challenges; daily tech insights and bookmarks; daily knowledge quizzes; learning progress and activity history; AI content generation; scheduling and publishing). TechDaily has no admin access; admin content management was dropped. Phase 10 is in progress: deployment configuration is prepared, while Neon, backend deployment, and Play distribution await the deployment accounts and credentials.
 
 Phase 2 includes:
 
 - Registration, login, logout, refresh, and current-user endpoints.
 - Argon2id password hashing and access/refresh token handling with rotation and revocation.
 - EncryptedSharedPreferences token storage on Android.
-- Profile and preference screens (experience level, difficulty, language, timezone, reminders).
+- Profile and preference screens (experience level, difficulty, language, timezone).
 - Backend integration tests for authentication, token reuse, validation, and per-user isolation.
 
 Phase 3 includes:
@@ -410,11 +414,10 @@ Phase 8 includes:
 - An idempotent publishing service that prepares a day's challenge, insight, and news snapshot once.
 - A cron-friendly one-shot job and a long-running scheduler using `CONTENT_TIMEZONE` and `CONTENT_PUBLISH_TIME`.
 - Structured JSON job logs, non-zero exit codes on failure, and no downgrade of an already published day.
-- Local WorkManager daily reminders on Android with a notification channel and Android 13+ permission handling.
-- Reminder scheduling follows the saved preference time and timezone and re-arms itself each day.
+- ~~Local WorkManager daily reminders with a notification channel and Android 13+ permission handling.~~ Removed on 2026-12-20: the daily reminder feature, its preferences, WorkManager dependency, and notification permission were dropped.
 - Sandboxed code execution for the challenge editor through an isolated external service (Judge0 CE by default, Piston adapter available), with rate limiting and timeouts.
 
-**Next milestone:** Phase 10 — Quality Assurance and Deployment.
+**Next milestone:** Phase 10 — Quality Assurance and Deployment. Deployment configuration is in place; completing it requires the Neon project, backend host, release keystore, and Play Console account described in `Deployment.md`.
 
 ## License
 

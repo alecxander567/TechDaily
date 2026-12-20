@@ -7,7 +7,6 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.techdaily.app.data.repository.ChallengeRepository;
-import com.techdaily.app.data.repository.UserRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
@@ -25,7 +24,6 @@ public class ChallengeDetailViewModel extends ViewModel {
 
     private final ChallengeRepository challengeRepository =
             AppContainer.get().challengeRepository();
-    private final UserRepository userRepository = AppContainer.get().userRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> autoReviewing = new MutableLiveData<>(false);
@@ -42,8 +40,6 @@ public class ChallengeDetailViewModel extends ViewModel {
     private final List<ChallengeHint> allHints = new ArrayList<>();
     /** Last text the AI reviewed, per language, so an unchanged editor is not re-reviewed. */
     private final Map<String, String> lastReviewedText = new HashMap<>();
-    @Nullable
-    private String preferredLanguageId;
 
     @Nullable
     private String pendingReviewText;
@@ -80,10 +76,7 @@ public class ChallengeDetailViewModel extends ViewModel {
         return challenge;
     }
 
-    /**
-     * Language used by the editor: the user's preferred language when the
-     * challenge has a version for it, otherwise the first available version.
-     */
+    /** Language used by the editor: the first version the challenge provides. */
     @NonNull
     public LiveData<String> getSelectedLanguageId() {
         return selectedLanguageId;
@@ -139,13 +132,6 @@ public class ChallengeDetailViewModel extends ViewModel {
                 resolveSelectedLanguage();
             } else {
                 error.setValue(result.getError());
-            }
-        });
-        // The preferred language decides which challenge version is edited.
-        userRepository.getPreferences(result -> {
-            if (result.isSuccess() && result.getData() != null) {
-                preferredLanguageId = result.getData().getPreferredLanguageId();
-                resolveSelectedLanguage();
             }
         });
         challengeRepository.getHints(challengeId, result -> {
@@ -346,14 +332,6 @@ public class ChallengeDetailViewModel extends ViewModel {
         if (versions.isEmpty()) {
             selectedLanguageId.setValue(null);
             return;
-        }
-        if (preferredLanguageId != null) {
-            for (ChallengeLanguageVersion version : versions) {
-                if (preferredLanguageId.equals(version.getLanguage().getId())) {
-                    selectedLanguageId.setValue(preferredLanguageId);
-                    return;
-                }
-            }
         }
         selectedLanguageId.setValue(versions.get(0).getLanguage().getId());
     }

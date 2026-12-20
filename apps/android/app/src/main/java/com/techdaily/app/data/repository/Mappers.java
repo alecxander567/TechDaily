@@ -25,7 +25,6 @@ import com.techdaily.app.model.QuizQuestionResult;
 import com.techdaily.app.model.QuizResult;
 import com.techdaily.app.model.Streak;
 import com.techdaily.app.model.User;
-import com.techdaily.app.model.UserPreferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,21 +54,6 @@ final class Mappers {
     }
 
     @NonNull
-    static UserPreferences toPreferences(@Nullable ApiDtos.Preferences dto) {
-        if (dto == null) {
-            return new UserPreferences("BEGINNER", null, null, "EASY", false, null, "UTC");
-        }
-        return new UserPreferences(
-                dto.experienceLevel != null ? dto.experienceLevel : "BEGINNER",
-                dto.preferredLanguageId,
-                dto.preferredLanguage != null ? dto.preferredLanguage.name : null,
-                dto.challengeDifficulty != null ? dto.challengeDifficulty : "EASY",
-                dto.reminderEnabled,
-                dto.reminderTime,
-                dto.timezone != null ? dto.timezone : "UTC");
-    }
-
-    @NonNull
     static ProgrammingLanguage toLanguage(@Nullable ApiDtos.Language dto) {
         if (dto == null) {
             return new ProgrammingLanguage("", UNKNOWN, "");
@@ -78,11 +62,6 @@ final class Mappers {
                 valueOrEmpty(dto.id),
                 dto.name != null ? dto.name : UNKNOWN,
                 valueOrEmpty(dto.slug));
-    }
-
-    @NonNull
-    static List<ApiDtos.Language> safeLanguages(@Nullable List<ApiDtos.Language> languages) {
-        return languages != null ? languages : Collections.emptyList();
     }
 
     @NonNull

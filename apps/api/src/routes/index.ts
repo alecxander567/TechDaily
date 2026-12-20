@@ -6,7 +6,6 @@ import { codeExecutionRouter } from "../modules/code-execution/code-execution.ro
 import { dailyContentRouter } from "../modules/daily-content/daily-content.routes";
 import { insightsRouter } from "../modules/insights/insights.routes";
 import { newsRouter } from "../modules/news/news.routes";
-import { preferencesRouter } from "../modules/preferences/preferences.routes";
 import { programmingLanguagesRouter } from "../modules/programming-languages/programming-languages.routes";
 import { progressRouter } from "../modules/progress/progress.routes";
 import { insightQuizRouter, quizAttemptsRouter } from "../modules/quizzes/quizzes.routes";
@@ -17,7 +16,6 @@ import { usersRouter } from "../modules/users/users.routes";
 export const apiRouter = Router();
 
 apiRouter.use("/auth", authRouter);
-apiRouter.use("/users/me/preferences", preferencesRouter);
 apiRouter.use("/users", usersRouter);
 apiRouter.use("/programming-languages", programmingLanguagesRouter);
 apiRouter.use("/challenges", challengesRouter);

@@ -1,6 +1,20 @@
+import java.util.Properties
+
 plugins {
     id 'com.android.application'
 }
+
+// Release signing lives in apps/android/keystore.properties, which is
+// git-ignored. Without it the release build is unsigned (fine for CI checks).
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def hasReleaseSigning = keystorePropertiesFile.exists()
+if (hasReleaseSigning) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def appVersionCode = (project.findProperty("VERSION_CODE") ?: "1").toInteger()
+def appVersionName = project.findProperty("VERSION_NAME") ?: "0.1.0"
 
 android {
     namespace 'com.techdaily.app'
@@ -10,8 +24,8 @@ android {
         applicationId "com.techdaily.app"
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName "0.1.0"
+        versionCode appVersionCode
+        versionName appVersionName
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -19,6 +33,17 @@ android {
     buildFeatures {
         viewBinding true
         buildConfig true
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+            }
+        }
     }
 
     buildTypes {
@@ -35,8 +60,14 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Replace with the deployed API host before publishing.
-            buildConfigField "String", "API_BASE_URL", "\"https://api.techdaily.example/api/v1/\""
+            // Point this at the deployed API before publishing, for example:
+            //   ./gradlew bundleRelease -PRELEASE_API_BASE_URL=https://api.example.com/api/v1/
+            def releaseApiBaseUrl = project.findProperty("RELEASE_API_BASE_URL")
+                    ?: "https://api.techdaily.example/api/v1/"
+            buildConfigField "String", "API_BASE_URL", "\"${releaseApiBaseUrl}\""
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
@@ -54,9 +85,6 @@ dependencies {
 
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.9.4'
     implementation 'androidx.lifecycle:lifecycle-livedata:2.9.4'
-
-    // Daily reminder delivery: one-time work rescheduled for the next day.
-    implementation 'androidx.work:work-runtime:2.10.5'
 
     implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 

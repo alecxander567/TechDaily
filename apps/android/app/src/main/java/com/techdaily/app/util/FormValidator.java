@@ -12,8 +12,6 @@ public final class FormValidator {
 
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-    private static final Pattern TIME_PATTERN =
-            Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
 
     private FormValidator() {
     }
@@ -47,27 +45,6 @@ public final class FormValidator {
         }
         if (!password.equals(confirmPassword)) {
             return "Passwords do not match";
-        }
-        return null;
-    }
-
-    public static boolean isValidTime(@NonNull String time) {
-        return TIME_PATTERN.matcher(time).matches();
-    }
-
-    @Nullable
-    public static String preferences(@NonNull String timezone, boolean reminderEnabled,
-                                     @NonNull String reminderTime) {
-        if (timezone.trim().isEmpty()) {
-            return "Timezone is required";
-        }
-        if (reminderEnabled) {
-            if (reminderTime.trim().isEmpty()) {
-                return "Reminder time is required when reminders are enabled";
-            }
-            if (!isValidTime(reminderTime.trim())) {
-                return "Reminder time must use HH:MM";
-            }
         }
         return null;
     }

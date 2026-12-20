@@ -7,16 +7,10 @@ import {
   startOfWeek,
   utcDateToCalendarDate,
 } from "../../shared/utils/date";
+import { env } from "../../config/env";
 import { paginated, type Pagination } from "../../shared/utils/pagination";
-import { safeTimeZone } from "../../shared/utils/timezone";
-import { preferencesRepository } from "../preferences/preferences.repository";
 import { progressRepository } from "./progress.repository";
 import { computeStreak } from "./progress.streak";
-
-async function timezoneForUser(userId: string): Promise<string> {
-  const preference = await preferencesRepository.findByUserId(userId);
-  return safeTimeZone(preference?.timezone);
-}
 
 /** Counts activities between two calendar dates, inclusive. */
 async function summarizeRange(userId: string, startDate: string, endDate: string) {
@@ -42,10 +36,10 @@ export const progressService = {
   /**
    * Streak and totals for the user. All figures come from persisted activity
    * rows, so repeating the request never changes the result until new activity
-   * is recorded. Dates are evaluated in the user's own timezone.
+   * is recorded. Dates are evaluated in the global content timezone.
    */
   async overview(userId: string) {
-    const timezone = await timezoneForUser(userId);
+    const timezone = env.CONTENT_TIMEZONE;
     const today = dateInTimeZone(timezone);
     const weekStart = startOfWeek(today);
     const monthStart = startOfMonth(today);
@@ -77,7 +71,7 @@ export const progressService = {
   },
 
   async streak(userId: string) {
-    const timezone = await timezoneForUser(userId);
+    const timezone = env.CONTENT_TIMEZONE;
     const today = dateInTimeZone(timezone);
     const dates = await progressRepository.distinctActivityDates(userId);
     return {

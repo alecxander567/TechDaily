@@ -10,11 +10,18 @@ node_modules/
 apps/api/dist/
 apps/api/coverage/
 
+# Generated PostgreSQL schema variant (migrations are committed)
+apps/api/prisma/postgres/schema.prisma
+
 # Android / Gradle
 .gradle/
 apps/android/build/
 apps/android/app/build/
 apps/android/local.properties
+# Release signing (keystore path/passwords and the keystore itself)
+apps/android/keystore.properties
+*.jks
+*.keystore
 *.apk
 *.aab
 *.iml
