@@ -90,9 +90,6 @@ public class HomeFragment extends Fragment {
                 binding.todayDone.setVisibility(
                         Boolean.TRUE.equals(done) ? View.VISIBLE : View.GONE));
         viewModel.getTodayInsight().observe(getViewLifecycleOwner(), this::renderTodayInsight);
-        viewModel.getTodayInsightDone().observe(getViewLifecycleOwner(), done ->
-                binding.todayInsightDone.setVisibility(
-                        Boolean.TRUE.equals(done) ? View.VISIBLE : View.GONE));
         viewModel.getStreak().observe(getViewLifecycleOwner(), this::renderStreak);
         viewModel.getStreakError().observe(getViewLifecycleOwner(), message -> {
             if (message != null) {
@@ -213,6 +210,8 @@ public class HomeFragment extends Fragment {
         }
 
         binding.todayInsightTitle.setText(insight.getTitle());
+        binding.todayInsightDone.setVisibility(
+                insight.isQuizCompleted() ? View.VISIBLE : View.GONE);
         binding.todayInsightMeta.setText(requireContext().getString(
                 R.string.insight_meta,
                 insight.getCategory().getName(),

@@ -312,6 +312,18 @@ public final class ApiDtos {
         public List<QuizQuestionResult> questions;
     }
 
+    public static final class QuizAttemptSummary {
+        public String id;
+        public Integer score;
+        public Integer totalQuestions;
+        public String startedAt;
+        public String submittedAt;
+    }
+
+    public static final class QuizAttemptListResponse {
+        public List<QuizAttemptSummary> items;
+    }
+
     public static final class QuizAttemptResponse {
         public QuizAttempt attempt;
     }

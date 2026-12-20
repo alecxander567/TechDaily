@@ -79,12 +79,25 @@ public class QuizViewModel extends ViewModel {
         scoreDialog.setValue(null);
     }
 
-    /** Loads the attempt once; repeated calls (for example after rotation) are no-ops. */
+    /**
+     * Loads the screen once; repeated calls (for example after rotation) are
+     * no-ops. A previously submitted quiz is restored (score and answers) and
+     * stays until the user presses Try again.
+     */
     public void ensureStarted(@NonNull String insightId) {
-        if (attempt.getValue() != null || Boolean.TRUE.equals(loading.getValue())) {
+        if (attempt.getValue() != null || result.getValue() != null
+                || Boolean.TRUE.equals(loading.getValue())) {
             return;
         }
-        start(insightId);
+        loading.setValue(true);
+        quizRepository.getLatestResult(insightId, previous -> {
+            loading.setValue(false);
+            if (previous.isSuccess() && previous.getData() != null) {
+                result.setValue(previous.getData());
+            } else {
+                start(insightId);
+            }
+        });
     }
 
     /** Starts a fresh attempt after a submitted quiz, clearing previous answers. */

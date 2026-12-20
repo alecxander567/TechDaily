@@ -97,8 +97,16 @@ public interface ApiService {
     @GET("news/today")
     Call<ApiDtos.NewsListResponse> getTodayNews();
 
+    @GET("insights/{insightId}/quiz-attempts")
+    Call<ApiDtos.QuizAttemptListResponse> getQuizAttempts(@Path("insightId") String insightId,
+                                                          @Query("page") int page,
+                                                          @Query("limit") int limit);
+
     @POST("insights/{insightId}/quiz-attempts")
     Call<ApiDtos.QuizAttemptResponse> startQuizAttempt(@Path("insightId") String insightId);
+
+    @GET("quiz-attempts/{attemptId}")
+    Call<ApiDtos.QuizResultResponse> getQuizAttempt(@Path("attemptId") String attemptId);
 
     @POST("quiz-attempts/{attemptId}/submit")
     Call<ApiDtos.QuizResultResponse> submitQuizAttempt(@Path("attemptId") String attemptId,

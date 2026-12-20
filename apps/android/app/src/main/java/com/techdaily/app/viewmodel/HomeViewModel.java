@@ -33,7 +33,6 @@ public class HomeViewModel extends ViewModel {
     private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> todayChallengeDone = new MutableLiveData<>(false);
     private final MutableLiveData<Insight> todayInsight = new MutableLiveData<>(null);
-    private final MutableLiveData<Boolean> todayInsightDone = new MutableLiveData<>(false);
     private final MutableLiveData<Streak> streak = new MutableLiveData<>(null);
     private final MutableLiveData<String> streakError = new MutableLiveData<>(null);
 
@@ -65,12 +64,6 @@ public class HomeViewModel extends ViewModel {
     @NonNull
     public LiveData<Insight> getTodayInsight() {
         return todayInsight;
-    }
-
-    /** True when the user has submitted today's insight quiz. */
-    @NonNull
-    public LiveData<Boolean> getTodayInsightDone() {
-        return todayInsightDone;
     }
 
     @NonNull
@@ -115,7 +108,6 @@ public class HomeViewModel extends ViewModel {
                 Insight insight = content != null ? content.getInsight() : null;
                 todayChallenge.setValue(challenge);
                 todayInsight.setValue(insight);
-                todayInsightDone.setValue(insight != null && insight.isQuizCompleted());
                 if (challenge != null) {
                     loadChallengeStatus(challenge.getId());
                 } else {

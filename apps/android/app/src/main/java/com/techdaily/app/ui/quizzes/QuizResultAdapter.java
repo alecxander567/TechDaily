@@ -1,21 +1,25 @@
 package com.techdaily.app.ui.quizzes;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.techdaily.app.R;
 import com.techdaily.app.databinding.ItemQuizResultBinding;
+import com.techdaily.app.databinding.ItemQuizResultOptionBinding;
+import com.techdaily.app.model.QuizOption;
 import com.techdaily.app.model.QuizQuestionResult;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Shows the graded answer, the correct answer, and the explanation. */
+/** Shows every choice, marks the user's answer, and colors the card by outcome. */
 public final class QuizResultAdapter
         extends RecyclerView.Adapter<QuizResultAdapter.ResultViewHolder> {
 
@@ -58,16 +62,31 @@ public final class QuizResultAdapter
 
         void bind(@NonNull QuizQuestionResult result) {
             Context context = binding.getRoot().getContext();
+            int color = ContextCompat.getColor(context,
+                    result.isCorrect() ? R.color.td_success : R.color.td_red);
+
+            binding.resultCard.setStrokeColor(color);
             binding.resultQuestion.setText(result.getQuestionText());
             binding.resultStatus.setText(result.isCorrect()
                     ? R.string.quiz_answer_correct
                     : R.string.quiz_answer_incorrect);
+            binding.resultStatus.setTextColor(color);
 
-            binding.yourAnswer.setText(context.getString(
-                    R.string.quiz_your_answer, result.getSelectedOptionText()));
-            binding.correctAnswer.setText(context.getString(
-                    R.string.quiz_correct_answer, result.getCorrectOptionText()));
-            binding.resultExplanation.setText(result.getExplanation());
+            binding.optionList.removeAllViews();
+            for (QuizOption option : result.getOptions()) {
+                ItemQuizResultOptionBinding optionBinding =
+                        ItemQuizResultOptionBinding.inflate(
+                                LayoutInflater.from(context), binding.optionList, false);
+                boolean selected = option.getId().equals(result.getSelectedOptionId());
+                optionBinding.optionText.setText(selected
+                        ? context.getString(R.string.quiz_option_selected, option.getOptionText())
+                        : option.getOptionText());
+                if (selected) {
+                    optionBinding.optionText.setTypeface(Typeface.DEFAULT_BOLD);
+                    optionBinding.optionText.setTextColor(color);
+                }
+                binding.optionList.addView(optionBinding.getRoot());
+            }
         }
     }
 }

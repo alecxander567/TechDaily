@@ -145,6 +145,7 @@
     <string name="retry_action">Retry</string>
     <string name="quiz_score">%1$d of %2$d correct</string>
     <string name="quiz_score_title">Quiz complete</string>
+    <string name="quiz_option_selected">%1$s  (your answer)</string>
     <string name="quiz_answer_correct">Correct</string>
     <string name="quiz_answer_incorrect">Incorrect</string>
     <string name="quiz_your_answer">Your answer: %1$s</string>
