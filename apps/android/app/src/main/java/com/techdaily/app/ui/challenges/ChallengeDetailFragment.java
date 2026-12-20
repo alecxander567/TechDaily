@@ -272,8 +272,9 @@ public class ChallengeDetailFragment extends Fragment {
                     ? R.string.completed_label
                     : R.string.in_progress_label);
         }
-        // The AI verdict wins once it exists; otherwise keep the last run color.
-        if (attempt.hasReview()) {
+        // The AI verdict wins once it exists for this exact text; otherwise keep
+        // the last run color instead of an old verdict.
+        if (attempt.hasReview() && solutionText().equals(attempt.getSolutionText())) {
             applyRunResult(attempt.isCorrect());
         } else {
             applyRunResult(lastRunResult);

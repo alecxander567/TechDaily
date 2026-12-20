@@ -80,7 +80,7 @@ describe("Judge0CodeExecutionProvider", () => {
     expect(submission.language_id).toBe(91);
   });
 
-  it("makes the Java entry type package-private so Main.java compiles", async () => {
+  it("renames the Java entry type to Main so Main.java compiles and runs", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse(LANGUAGES))
       .mockResolvedValueOnce(jsonResponse({ exit_code: 0, status: { id: 3 } }));
@@ -91,8 +91,8 @@ describe("Judge0CodeExecutionProvider", () => {
     });
 
     const source = String(submissionBody().source_code);
-    expect(source).toContain("class Solution");
-    expect(source).not.toContain("public class Solution");
+    expect(source).toContain("public class Main");
+    expect(source).not.toContain("Solution");
   });
 
   it("treats a runtime error message as part of the result", async () => {

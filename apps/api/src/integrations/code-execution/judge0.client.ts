@@ -44,16 +44,22 @@ const LANGUAGE_PATTERNS: Record<string, RegExp> = {
   typescript: /^TypeScript/,
 };
 
-const PUBLIC_TOP_LEVEL_TYPE =
-  /\bpublic\s+((?:final\s+|abstract\s+|sealed\s+|non-sealed\s+)*(?:class|interface|enum|record)\b)/;
+const TOP_LEVEL_TYPE =
+  /\b(?:public\s+)?(?:final\s+|abstract\s+|sealed\s+|non-sealed\s+)*(?:class|interface|enum|record)\s+(\w+)/;
 
 /**
- * Judge0 compiles Java in a file named Main.java. A public type with another
- * name fails with "should be declared in a file named X.java", so the top-level
- * type is made package-private before submission.
+ * Judge0 compiles Java as Main.java and runs the Main class. Starter code whose
+ * entry type has another name would fail to compile (public name mismatch) or
+ * run ("could not find main class"), so the first top-level type and its
+ * references are renamed to Main before submission.
  */
 export function normalizeJavaSource(code: string): string {
-  return code.replace(PUBLIC_TOP_LEVEL_TYPE, "$1");
+  const match = TOP_LEVEL_TYPE.exec(code);
+  const name = match?.[1];
+  if (!name || name === "Main") {
+    return code;
+  }
+  return code.replace(new RegExp(`\\b${name}\\b`, "g"), "Main");
 }
 
 function versionOf(name: string): number[] {
