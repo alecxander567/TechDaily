@@ -120,6 +120,12 @@ public class InsightDetailFragment extends Fragment {
                         R.plurals.minutes_read,
                         insight.getEstimatedReadMinutes(),
                         insight.getEstimatedReadMinutes())));
+        boolean quizCompleted = insight.isQuizCompleted();
+        binding.insightStatus.setVisibility(quizCompleted ? View.VISIBLE : View.GONE);
+        binding.quizButton.setText(quizCompleted
+                ? R.string.retake_quiz_action
+                : R.string.start_quiz_action);
+
         binding.insightIntroduction.setText(insight.getIntroduction());
         binding.insightBody.setText(valueOrEmpty(insight.getBody()));
 
@@ -154,6 +160,16 @@ public class InsightDetailFragment extends Fragment {
         if (binding != null) {
             binding.errorText.setVisibility(View.VISIBLE);
             binding.errorText.setText(message);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Returning from the quiz updates the done status; the first load is
+        // still in flight when currentInsight is null.
+        if (insightId != null && currentInsight != null) {
+            viewModel.load(insightId);
         }
     }
 

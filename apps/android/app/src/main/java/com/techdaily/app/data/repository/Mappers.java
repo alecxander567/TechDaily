@@ -201,7 +201,7 @@ final class Mappers {
     static Insight toInsight(@Nullable ApiDtos.Insight dto) {
         if (dto == null) {
             return new Insight("", UNKNOWN, toInsightCategory(null), "",
-                    null, null, null, null, 0, null, null, null);
+                    null, null, null, null, 0, null, null, null, false);
         }
         return new Insight(
                 valueOrEmpty(dto.id),
@@ -215,7 +215,8 @@ final class Mappers {
                 dto.estimatedReadMinutes != null ? dto.estimatedReadMinutes : 0,
                 dto.publishedAt,
                 dto.bookmarkId,
-                dto.sourceUrl != null ? dto.sourceUrl : firstUrl(dto.realWorldApplication));
+                dto.sourceUrl != null ? dto.sourceUrl : firstUrl(dto.realWorldApplication),
+                Boolean.TRUE.equals(dto.quizCompleted));
     }
 
     @NonNull

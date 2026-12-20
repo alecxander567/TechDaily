@@ -2,6 +2,7 @@ import { AppError } from "../../shared/errors/app-error";
 import { toCategoryWithCount, toInsightDetail, toInsightSummary } from "../../shared/types/insight";
 import { paginated, type Pagination } from "../../shared/utils/pagination";
 import { bookmarksRepository } from "../bookmarks/bookmarks.repository";
+import { quizzesRepository } from "../quizzes/quizzes.repository";
 import { insightsRepository } from "./insights.repository";
 
 async function requirePublishedInsight(insightId: string) {
@@ -20,11 +21,15 @@ export const insightsService = {
 
   async getDetail(insightId: string, userId: string) {
     const insight = await requirePublishedInsight(insightId);
-    const bookmark = await bookmarksRepository.findByUserAndInsight(userId, insightId);
+    const [bookmark, quizCompleted] = await Promise.all([
+      bookmarksRepository.findByUserAndInsight(userId, insightId),
+      quizzesRepository.hasSubmittedAttempt(userId, insightId),
+    ]);
     return {
       ...toInsightDetail(insight),
       isBookmarked: bookmark !== null,
       bookmarkId: bookmark?.id ?? null,
+      quizCompleted,
     };
   },
 

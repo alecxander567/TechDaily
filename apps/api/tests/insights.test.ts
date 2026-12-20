@@ -92,7 +92,25 @@ describe.skipIf(!hasTestDatabase)("tech insights", () => {
       keyTakeaway: "Index what you query",
       isBookmarked: false,
       bookmarkId: null,
+      quizCompleted: false,
     });
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "detail@test.techdaily" },
+    });
+    await prisma.quizAttempt.create({
+      data: {
+        userId: user.id,
+        insightId: published.id,
+        totalQuestions: 3,
+        score: 2,
+        submittedAt: new Date(),
+      },
+    });
+    const afterQuiz = await request(app)
+      .get(`/api/v1/insights/${published.id}`)
+      .set(auth(token));
+    expect(afterQuiz.body.insight.quizCompleted).toBe(true);
 
     const hidden = await request(app).get(`/api/v1/insights/${draft.id}`).set(auth(token));
     expect(hidden.status).toBe(404);
@@ -128,7 +146,7 @@ describe.skipIf(!hasTestDatabase)("tech insights", () => {
     expect(response.body.dailyContent).toMatchObject({
       date: dateInTimeZone(env.CONTENT_TIMEZONE),
       challenge: null,
-      insight: { id: insight.id, title: "Indexes" },
+      insight: { id: insight.id, title: "Indexes", quizCompleted: false },
     });
   });
 });

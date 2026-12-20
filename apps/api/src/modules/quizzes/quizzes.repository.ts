@@ -100,6 +100,15 @@ export const quizzesRepository = {
     });
   },
 
+  /** True when the user has already submitted a quiz for this insight. */
+  async hasSubmittedAttempt(userId: string, insightId: string): Promise<boolean> {
+    const attempt = await prisma.quizAttempt.findFirst({
+      where: { userId, insightId, submittedAt: { not: null } },
+      select: { id: true },
+    });
+    return attempt !== null;
+  },
+
   /** Ownership is part of the query so another user's attempt is invisible. */
   findAttemptForUser(attemptId: string, userId: string) {
     return prisma.quizAttempt.findFirst({

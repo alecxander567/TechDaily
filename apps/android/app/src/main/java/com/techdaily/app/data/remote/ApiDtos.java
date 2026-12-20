@@ -199,6 +199,7 @@ public final class ApiDtos {
         public Boolean isBookmarked;
         public String bookmarkId;
         public String sourceUrl;
+        public Boolean quizCompleted;
     }
 
     public static final class InsightListResponse {

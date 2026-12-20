@@ -30,6 +30,8 @@ public class QuizViewModel extends ViewModel {
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<QuizAttempt> attempt = new MutableLiveData<>(null);
     private final MutableLiveData<QuizResult> result = new MutableLiveData<>(null);
+    /** One-shot event for the score modal, so rotation does not re-open it. */
+    private final MutableLiveData<QuizResult> scoreDialog = new MutableLiveData<>(null);
     private final Map<String, String> selections = new HashMap<>();
 
     @NonNull
@@ -65,6 +67,16 @@ public class QuizViewModel extends ViewModel {
     @NonNull
     public Map<String, String> getSelections() {
         return selections;
+    }
+
+    @NonNull
+    public LiveData<QuizResult> getScoreDialog() {
+        return scoreDialog;
+    }
+
+    /** Marks the score modal as shown; call after displaying it. */
+    public void consumeScoreDialog() {
+        scoreDialog.setValue(null);
     }
 
     /** Loads the attempt once; repeated calls (for example after rotation) are no-ops. */
@@ -113,6 +125,7 @@ public class QuizViewModel extends ViewModel {
                     submitting.setValue(false);
                     if (repositoryResult.isSuccess()) {
                         result.setValue(repositoryResult.getData());
+                        scoreDialog.setValue(repositoryResult.getData());
                     } else {
                         error.setValue(repositoryResult.getError());
                     }

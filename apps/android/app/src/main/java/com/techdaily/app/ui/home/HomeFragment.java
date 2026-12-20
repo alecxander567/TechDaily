@@ -90,6 +90,9 @@ public class HomeFragment extends Fragment {
                 binding.todayDone.setVisibility(
                         Boolean.TRUE.equals(done) ? View.VISIBLE : View.GONE));
         viewModel.getTodayInsight().observe(getViewLifecycleOwner(), this::renderTodayInsight);
+        viewModel.getTodayInsightDone().observe(getViewLifecycleOwner(), done ->
+                binding.todayInsightDone.setVisibility(
+                        Boolean.TRUE.equals(done) ? View.VISIBLE : View.GONE));
         viewModel.getStreak().observe(getViewLifecycleOwner(), this::renderStreak);
         viewModel.getStreakError().observe(getViewLifecycleOwner(), message -> {
             if (message != null) {
@@ -142,8 +145,8 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (viewModel != null) {
-            // Returning from the challenge screen may have changed completion.
-            viewModel.refreshChallengeStatus();
+            // Returning from a challenge or insight may have changed completion.
+            viewModel.refreshDailyContent();
         }
     }
 
@@ -205,6 +208,7 @@ public class HomeFragment extends Fragment {
         binding.todayInsightEmpty.setVisibility(hasInsight ? View.GONE : View.VISIBLE);
 
         if (insight == null) {
+            binding.todayInsightDone.setVisibility(View.GONE);
             return;
         }
 

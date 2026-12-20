@@ -6,6 +6,7 @@ import { challengeGenerationService } from "../challenges/challenge-generation.s
 import { challengesRepository } from "../challenges/challenges.repository";
 import { insightGenerationService } from "../insights/insight-generation.service";
 import { insightsRepository } from "../insights/insights.repository";
+import { quizzesRepository } from "../quizzes/quizzes.repository";
 import { dailyContentRepository } from "./daily-content.repository";
 
 export const dailyContentService = {
@@ -14,7 +15,7 @@ export const dailyContentService = {
    * content timezone. The MVP uses one global publishing date; per-user
    * timezones are intentionally not applied here.
    */
-  async today() {
+  async today(userId: string) {
     const date = dateInTimeZone(env.CONTENT_TIMEZONE);
     const contentDate = calendarDateToUtc(date);
     const content = await dailyContentRepository.findPublishedByDate(contentDate);
@@ -48,12 +49,22 @@ export const dailyContentService = {
       }
     }
 
+    const publishedInsight = insight && insight.status === "PUBLISHED" ? insight : null;
+
     return {
       date,
       timezonePolicy: content?.timezonePolicy ?? env.CONTENT_TIMEZONE,
       challenge:
         challenge && challenge.status === "PUBLISHED" ? toChallengeDetail(challenge) : null,
-      insight: insight && insight.status === "PUBLISHED" ? toInsightDetail(insight) : null,
+      insight: publishedInsight
+        ? {
+            ...toInsightDetail(publishedInsight),
+            quizCompleted: await quizzesRepository.hasSubmittedAttempt(
+              userId,
+              publishedInsight.id,
+            ),
+          }
+        : null,
     };
   },
 };

@@ -138,10 +138,13 @@
     <string name="quiz_title">Knowledge check</string>
     <string name="quiz_subtitle">Answer every question, then submit to see your score and explanations.</string>
     <string name="start_quiz_action">Take the quiz</string>
+    <string name="retake_quiz_action">Retake quiz</string>
+    <string name="insight_done_label">Done</string>
     <string name="submit_quiz_action">Submit answers</string>
     <string name="try_again_action">Try again</string>
     <string name="retry_action">Retry</string>
     <string name="quiz_score">%1$d of %2$d correct</string>
+    <string name="quiz_score_title">Quiz complete</string>
     <string name="quiz_answer_correct">Correct</string>
     <string name="quiz_answer_incorrect">Incorrect</string>
     <string name="quiz_your_answer">Your answer: %1$s</string>

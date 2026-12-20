@@ -80,6 +80,16 @@
             android:text="@string/start_quiz_action" />
 
         <TextView
+            android:id="@+id/insightStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/insight_done_label"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="@color/td_success"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/insightIntroduction"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

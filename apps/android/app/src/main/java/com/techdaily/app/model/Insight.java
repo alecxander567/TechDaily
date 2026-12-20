@@ -28,13 +28,14 @@ public final class Insight {
     private final String bookmarkId;
     @Nullable
     private final String sourceUrl;
+    private final boolean quizCompleted;
 
     public Insight(@NonNull String id, @NonNull String title, @NonNull InsightCategory category,
                    @NonNull String introduction, @Nullable String body,
                    @Nullable String practicalExample, @Nullable String realWorldApplication,
                    @Nullable String keyTakeaway, int estimatedReadMinutes,
                    @Nullable String publishedAt, @Nullable String bookmarkId,
-                   @Nullable String sourceUrl) {
+                   @Nullable String sourceUrl, boolean quizCompleted) {
         this.id = id;
         this.title = title;
         this.category = category;
@@ -47,6 +48,7 @@ public final class Insight {
         this.publishedAt = publishedAt;
         this.bookmarkId = bookmarkId;
         this.sourceUrl = sourceUrl;
+        this.quizCompleted = quizCompleted;
     }
 
     @NonNull
@@ -110,5 +112,10 @@ public final class Insight {
 
     public boolean isBookmarked() {
         return bookmarkId != null && !bookmarkId.isEmpty();
+    }
+
+    /** True once the user has submitted the quiz for this insight. */
+    public boolean isQuizCompleted() {
+        return quizCompleted;
     }
 }

@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.techdaily.app.R;
 import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentQuizBinding;
@@ -82,6 +83,7 @@ public class QuizFragment extends Fragment {
                 message -> MessageDialog.show(this, message));
         viewModel.getAttempt().observe(getViewLifecycleOwner(), this::renderAttempt);
         viewModel.getResult().observe(getViewLifecycleOwner(), this::renderResult);
+        viewModel.getScoreDialog().observe(getViewLifecycleOwner(), this::showScoreDialog);
 
         viewModel.ensureStarted(insightId);
     }
@@ -118,6 +120,20 @@ public class QuizFragment extends Fragment {
                     R.string.quiz_score, result.getScore(), result.getTotalQuestions()));
             resultAdapter.submitList(result.getQuestions());
         }
+    }
+
+    /** One-shot score modal; consumed so a rotation does not show it again. */
+    private void showScoreDialog(@Nullable QuizResult result) {
+        if (result == null || binding == null) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.quiz_score_title)
+                .setMessage(getString(
+                        R.string.quiz_score, result.getScore(), result.getTotalQuestions()))
+                .setPositiveButton(R.string.alert_ok_action, (dialog, which) -> dialog.dismiss())
+                .show();
+        viewModel.consumeScoreDialog();
     }
 
     private void updateSubmitState() {

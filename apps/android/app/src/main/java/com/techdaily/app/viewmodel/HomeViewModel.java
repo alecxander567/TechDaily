@@ -33,6 +33,7 @@ public class HomeViewModel extends ViewModel {
     private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> todayChallengeDone = new MutableLiveData<>(false);
     private final MutableLiveData<Insight> todayInsight = new MutableLiveData<>(null);
+    private final MutableLiveData<Boolean> todayInsightDone = new MutableLiveData<>(false);
     private final MutableLiveData<Streak> streak = new MutableLiveData<>(null);
     private final MutableLiveData<String> streakError = new MutableLiveData<>(null);
 
@@ -64,6 +65,12 @@ public class HomeViewModel extends ViewModel {
     @NonNull
     public LiveData<Insight> getTodayInsight() {
         return todayInsight;
+    }
+
+    /** True when the user has submitted today's insight quiz. */
+    @NonNull
+    public LiveData<Boolean> getTodayInsightDone() {
+        return todayInsightDone;
     }
 
     @NonNull
@@ -105,8 +112,10 @@ public class HomeViewModel extends ViewModel {
             if (result.isSuccess()) {
                 DailyContent content = result.getData();
                 Challenge challenge = content != null ? content.getChallenge() : null;
+                Insight insight = content != null ? content.getInsight() : null;
                 todayChallenge.setValue(challenge);
-                todayInsight.setValue(content != null ? content.getInsight() : null);
+                todayInsight.setValue(insight);
+                todayInsightDone.setValue(insight != null && insight.isQuizCompleted());
                 if (challenge != null) {
                     loadChallengeStatus(challenge.getId());
                 } else {
@@ -118,12 +127,9 @@ public class HomeViewModel extends ViewModel {
         });
     }
 
-    /** Re-checks completion when Home comes back from the challenge screen. */
-    public void refreshChallengeStatus() {
-        Challenge challenge = todayChallenge.getValue();
-        if (challenge != null) {
-            loadChallengeStatus(challenge.getId());
-        }
+    /** Re-fetches today's content so completion badges update after a detail screen. */
+    public void refreshDailyContent() {
+        loadDailyContent();
     }
 
     private void loadChallengeStatus(@NonNull String challengeId) {
