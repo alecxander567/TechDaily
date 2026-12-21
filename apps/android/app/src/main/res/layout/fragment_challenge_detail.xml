@@ -127,35 +127,12 @@
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/runButton"
+            android:id="@+id/checkButton"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="@string/run_code_action" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/outputLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="@string/output_title"
-            app:boxStrokeColor="@color/solution_box_stroke">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/outputText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:cursorVisible="false"
-                android:focusable="false"
-                android:fontFamily="monospace"
-                android:gravity="top|start"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:minLines="4"
-                android:text="@string/output_placeholder"
-                android:textIsSelectable="true" />
-        </com.google.android.material.textfield.TextInputLayout>
+            android:text="@string/check_solution_action" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/reviewLayout"

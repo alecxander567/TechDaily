@@ -70,9 +70,6 @@ public interface ApiService {
     Call<ApiDtos.AttemptHistoryResponse> getAttemptHistory(@Query("page") int page,
                                                           @Query("limit") int limit);
 
-    @POST("code-execution")
-    Call<ApiDtos.CodeExecutionResponse> executeCode(@Body ApiDtos.CodeExecutionRequest request);
-
     @GET("insights")
     Call<ApiDtos.InsightListResponse> getInsights(@Query("page") int page,
                                                  @Query("limit") int limit,

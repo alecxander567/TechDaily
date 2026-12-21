@@ -31,7 +31,6 @@ import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.ChallengeHint;
 import com.techdaily.app.model.ChallengeLanguageVersion;
-import com.techdaily.app.model.CodeExecution;
 import com.techdaily.app.viewmodel.ChallengeDetailViewModel;
 
 import java.util.ArrayList;
@@ -52,9 +51,9 @@ public class ChallengeDetailFragment extends Fragment {
     private String lastLanguageId;
     @Nullable
     private AlertDialog blockingDialog;
-    /** Result of the last run in this session, kept while a review catches up. */
+    /** Result of the last AI review in this session. */
     @Nullable
-    private Boolean lastRunResult;
+    private Boolean lastVerdict;
 
     @Nullable
     @Override
@@ -80,8 +79,11 @@ public class ChallengeDetailFragment extends Fragment {
         binding.starterCodeButton.setOnClickListener(clicked -> insertStarterCode());
         binding.completeButton.setOnClickListener(clicked ->
                 viewModel.markComplete(challengeId, selectedLanguageId(), solutionText()));
-        binding.runButton.setOnClickListener(clicked ->
-                viewModel.runCode(selectedLanguageId(), solutionText()));
+        binding.checkButton.setOnClickListener(clicked -> {
+            if (challengeId != null) {
+                viewModel.reviewSolution(challengeId, selectedLanguageId(), solutionText());
+            }
+        });
         binding.hintButton.setOnClickListener(clicked -> viewModel.revealNextHint());
         binding.revealSolutionButton.setOnClickListener(clicked -> confirmSolutionReveal());
 
@@ -108,8 +110,7 @@ public class ChallengeDetailFragment extends Fragment {
 
             @Override
             public void afterTextChanged(Editable text) {
-                applyRunResult(null);
-                clearOutput();
+                applyVerdict(null);
                 clearReviewOutput();
                 updateCompleteButtonState();
             }
@@ -120,7 +121,7 @@ public class ChallengeDetailFragment extends Fragment {
         viewModel.getSaving().observe(getViewLifecycleOwner(), saving -> {
             boolean isSaving = Boolean.TRUE.equals(saving);
             binding.progress.setVisibility(isSaving ? View.VISIBLE : View.GONE);
-            binding.runButton.setEnabled(!isSaving);
+            binding.checkButton.setEnabled(!isBusy());
             binding.starterCodeButton.setEnabled(!isSaving && !versions.isEmpty());
             updateCompleteButtonState();
         });
@@ -128,37 +129,16 @@ public class ChallengeDetailFragment extends Fragment {
             if (binding == null) {
                 return;
             }
-            if (Boolean.TRUE.equals(checking)) {
+            boolean isChecking = Boolean.TRUE.equals(checking);
+            binding.checkButton.setEnabled(!isBusy());
+            if (isChecking) {
                 binding.reviewText.setText(R.string.ai_review_checking);
-            } else {
-                renderReviewOutput(viewModel.attemptForLanguage(selectedLanguageId()));
-            }
-        });
-        viewModel.getRunning().observe(getViewLifecycleOwner(), running -> {
-            boolean isRunning = Boolean.TRUE.equals(running);
-            binding.runButton.setText(isRunning
-                    ? R.string.running_code_action
-                    : R.string.run_code_action);
-            binding.runButton.setEnabled(!isRunning);
-            if (isRunning) {
-                applyRunResult(null);
-                showBlockingDialog(R.string.running_code_action);
+                showBlockingDialog(R.string.checking_solution_action);
             } else {
                 dismissBlockingDialog();
+                renderReviewOutput(viewModel.attemptForLanguage(selectedLanguageId()));
             }
             updateCompleteButtonState();
-        });
-        viewModel.getExecutionResult().observe(getViewLifecycleOwner(), execution -> {
-            if (execution == null) {
-                return;
-            }
-            applyRunResult(isSuccessfulRun(execution));
-            renderExecution(execution);
-            viewModel.consumeExecution();
-            // The AI review is requested only after a run, never while typing.
-            if (challengeId != null) {
-                viewModel.reviewAfterRun(challengeId, selectedLanguageId(), solutionText());
-            }
         });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
@@ -183,7 +163,7 @@ public class ChallengeDetailFragment extends Fragment {
         });
         viewModel.getAttempts().observe(getViewLifecycleOwner(), attempts -> {
             ChallengeAttempt attempt = viewModel.attemptForLanguage(selectedLanguageId());
-            // Fill the editor first: setting text resets the border and output.
+            // Fill the editor first: setting text resets the border and review.
             if (attempt != null && solutionText().isEmpty()) {
                 binding.solutionInput.setText(attempt.getSolutionText());
             }
@@ -230,9 +210,9 @@ public class ChallengeDetailFragment extends Fragment {
         }
 
         if (!languageId.equals(lastLanguageId)) {
-            // A run result belongs to the language it was produced in.
-            lastRunResult = null;
-            applyRunResult(null);
+            // A verdict belongs to the language it was produced in.
+            lastVerdict = null;
+            applyVerdict(null);
         }
 
         ChallengeLanguageVersion version = versionFor(languageId);
@@ -273,11 +253,11 @@ public class ChallengeDetailFragment extends Fragment {
                     : R.string.in_progress_label);
         }
         // The AI verdict wins once it exists for this exact text; otherwise keep
-        // the last run color instead of an old verdict.
+        // the last verdict color instead of an old one.
         if (attempt.hasReview() && solutionText().equals(attempt.getSolutionText())) {
-            applyRunResult(attempt.isCorrect());
+            applyVerdict(attempt.isCorrect());
         } else {
-            applyRunResult(lastRunResult);
+            applyVerdict(lastVerdict);
         }
         renderReviewOutput(attempt);
         updateCompleteButtonState();
@@ -285,7 +265,7 @@ public class ChallengeDetailFragment extends Fragment {
 
     /**
      * Mark complete is the only submit action, so it stays disabled until there
-     * is code to save and no save, review, or run is in flight.
+     * is code to save and no save or review is in flight.
      */
     private void updateCompleteButtonState() {
         if (binding == null) {
@@ -293,13 +273,16 @@ public class ChallengeDetailFragment extends Fragment {
         }
         ChallengeAttempt attempt = viewModel.attemptForLanguage(selectedLanguageId());
         boolean completed = attempt != null && attempt.isCompleted();
-        boolean busy = Boolean.TRUE.equals(viewModel.getSaving().getValue())
-                || Boolean.TRUE.equals(viewModel.getRunning().getValue());
         binding.completeButton.setEnabled(
-                !completed && !busy && !solutionText().trim().isEmpty());
+                !completed && !isBusy() && !solutionText().trim().isEmpty());
     }
 
-    /** One non-cancelable centered dialog used while code runs. */
+    private boolean isBusy() {
+        return Boolean.TRUE.equals(viewModel.getSaving().getValue())
+                || Boolean.TRUE.equals(viewModel.getReviewing().getValue());
+    }
+
+    /** One non-cancelable centered dialog used while the AI checks the solution. */
     private void showBlockingDialog(@StringRes int messageRes) {
         if (blockingDialog != null || !isAdded()) {
             return;
@@ -319,61 +302,6 @@ public class ChallengeDetailFragment extends Fragment {
             blockingDialog.dismiss();
             blockingDialog = null;
         }
-    }
-
-    /** Renders the sandbox result in the read-only output container. */
-    private void renderExecution(@NonNull CodeExecution execution) {
-        if (binding == null) {
-            return;
-        }
-        StringBuilder text = new StringBuilder();
-        if (execution.isTimedOut()) {
-            appendBlock(text, getString(R.string.execution_timed_out));
-        }
-        if (execution.getExitCode() != null) {
-            appendBlock(text, getString(R.string.execution_exit_code, execution.getExitCode()));
-        }
-        appendBlock(text, execution.getCompileOutput());
-        appendBlock(text, execution.getStdout());
-        appendBlock(text, execution.getStderr());
-        String status = execution.getStatus();
-        if (status != null && !"Accepted".equalsIgnoreCase(status)) {
-            appendBlock(text, status);
-        }
-        binding.outputText.setText(text.length() > 0
-                ? text.toString()
-                : getString(R.string.output_empty));
-    }
-
-    /** A run counts as correct when it finished cleanly without error output. */
-    private static boolean isSuccessfulRun(@NonNull CodeExecution execution) {
-        if (execution.isTimedOut()
-                || !execution.getCompileOutput().isEmpty()
-                || !execution.getStderr().isEmpty()) {
-            return false;
-        }
-        if (execution.getExitCode() != null && execution.getExitCode() != 0) {
-            return false;
-        }
-        String status = execution.getStatus();
-        return status == null || "Accepted".equalsIgnoreCase(status);
-    }
-
-    private static void appendBlock(@NonNull StringBuilder builder, @Nullable String block) {
-        if (block == null || block.isEmpty()) {
-            return;
-        }
-        if (builder.length() > 0) {
-            builder.append("\n");
-        }
-        builder.append(block);
-    }
-
-    private void clearOutput() {
-        if (binding == null) {
-            return;
-        }
-        binding.outputText.setText(R.string.output_placeholder);
     }
 
     /** Renders the AI verdict and feedback in its read-only container. */
@@ -415,9 +343,9 @@ public class ChallengeDetailFragment extends Fragment {
         binding.reviewText.setText(R.string.ai_review_placeholder);
     }
 
-    /** Colors the editor border from the last run: green ok, red failed, null default. */
-    private void applyRunResult(@Nullable Boolean correct) {
-        lastRunResult = correct;
+    /** Colors the editor border from the last AI verdict: green ok, red failed, null default. */
+    private void applyVerdict(@Nullable Boolean correct) {
+        lastVerdict = correct;
         if (binding == null) {
             return;
         }

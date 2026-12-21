@@ -35,8 +35,6 @@ OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 OPENROUTER_MODEL=openrouter/auto
 CONTENT_TIMEZONE=Asia/Manila
 CONTENT_PUBLISH_TIME=06:00
-CODE_EXECUTION_PROVIDER=judge0
-JUDGE0_API_URL=https://ce.judge0.com
 # Set when the host puts the API behind a proxy/load balancer.
 TRUST_PROXY=true
 # Only needed for a future browser client; native Android does not use CORS.
@@ -115,7 +113,7 @@ Notes:
 
 - The API must stay reachable over HTTPS. The Android release build rejects cleartext traffic.
 - The worker needs `OPENROUTER_API_KEY`. Without it, generation fails and the API serves the latest published content as fallback.
-- Code execution goes to the external sandbox (`JUDGE0_API_URL`), never to the API process. The public Judge0 CE instance is for development; use a self-hosted or contracted instance before relying on it in production.
+- Solution feedback is the AI review only; there is no code-execution sandbox, so the API never runs submitted code.
 
 ## 4. Android release build
 
@@ -157,7 +155,7 @@ Output: `apps/android/app/build/outputs/bundle/release/app-release.aab`.
 1. Create the app in Play Console with package `com.techdaily.app`.
 2. Enroll in Play App Signing (Google holds the app-signing key; your keystore is the upload key).
 3. Upload the AAB to an **internal testing** track first, add testers, and install from the Play link.
-4. Verify login, daily content, quiz, progress, dark mode, and code execution on a physical device against the deployed API.
+4. Verify login, daily content, quiz, progress, and dark mode on a physical device against the deployed API.
 5. Promote to closed testing when the internal track is clean.
 
 ## 5. Monitoring, backups, and operations
@@ -174,7 +172,7 @@ Output: `apps/android/app/build/outputs/bundle/release/app-release.aab`.
   ```
 - **Backups:** Neon keeps automatic backups/branch history depending on plan. Confirm the restore window, and test restoring a branch before launch.
 - **Secrets:** rotate JWT secrets and the OpenRouter key through the host's secret manager. Rotating JWT secrets invalidates existing sessions.
-- **Rate limits:** authentication, AI, and code-execution endpoints are already limited. Set `TRUST_PROXY` correctly or rate limiting may see the proxy's IP.
+- **Rate limits:** authentication and AI endpoints are already limited. Set `TRUST_PROXY` correctly or rate limiting may see the proxy's IP.
 
 ## 6. Phase 10 acceptance checklist
 
@@ -183,7 +181,7 @@ Output: `apps/android/app/build/outputs/bundle/release/app-release.aab`.
 - [ ] Backend deployed over HTTPS; `/health` and `/health/ready` return 200.
 - [ ] Daily worker (or scheduler) publishes a day and is idempotent on a second run.
 - [ ] Android release AAB signed and uploaded to internal testing.
-- [ ] Core journeys pass on a physical device against production: register/login, challenge, insight, quiz, progress, dark mode, code execution.
+- [ ] Core journeys pass on a physical device against production: register/login, challenge, insight, quiz, progress, dark mode.
 - [ ] Backups/restore verified; monitoring in place.
 
 Until the items above are done, Phase 10 stays **in progress**.

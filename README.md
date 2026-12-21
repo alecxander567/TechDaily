@@ -277,13 +277,6 @@ Never commit database connection strings or production credentials.
 | `GEMINI_API_KEY` | Reserved for a future Gemini adapter |
 | `CONTENT_TIMEZONE` | Daily publishing timezone |
 | `CONTENT_PUBLISH_TIME` | Daily publishing time |
-| `CODE_EXECUTION_PROVIDER` | Sandbox adapter: `judge0` (default) or `piston` |
-| `JUDGE0_API_URL` | Judge0 sandbox base URL (defaults to the public CE instance) |
-| `JUDGE0_API_KEY` | Optional Judge0 auth token for a hosted/self-hosted instance |
-| `PISTON_API_URL` | Piston sandbox base URL when `CODE_EXECUTION_PROVIDER=piston` |
-| `PISTON_API_KEY` | Optional Piston auth token |
-| `CODE_EXECUTION_RUN_TIMEOUT_MS` | Per-run time limit enforced by the sandbox |
-| `CODE_EXECUTION_COMPILE_TIMEOUT_MS` | Compile time limit enforced by the sandbox |
 | `HACKER_NEWS_API` | Hacker News Firebase API base URL for the daily news feed |
 | `ALGOLIA_HACKER_NEWS_API` | Algolia Hacker News search API base URL for the daily news feed |
 | `CORS_ORIGINS` | Optional comma-separated browser origins (native Android does not use CORS) |
@@ -336,7 +329,7 @@ Included:
 - Quiz feedback and explanations.
 - Bookmarks and learning history.
 - Progress and streak tracking.
-- Sandboxed code execution for solutions (isolated external service).
+- AI-assisted solution review for challenges.
 - AI-assisted content generation and publishing workflow.
 
 Not included initially:
@@ -415,7 +408,7 @@ Phase 8 includes:
 - A cron-friendly one-shot job and a long-running scheduler using `CONTENT_TIMEZONE` and `CONTENT_PUBLISH_TIME`.
 - Structured JSON job logs, non-zero exit codes on failure, and no downgrade of an already published day.
 - ~~Local WorkManager daily reminders with a notification channel and Android 13+ permission handling.~~ Removed on 2026-12-20: the daily reminder feature, its preferences, WorkManager dependency, and notification permission were dropped.
-- Sandboxed code execution for the challenge editor through an isolated external service (Judge0 CE by default, Piston adapter available), with rate limiting and timeouts.
+- ~~Sandboxed code execution for the challenge editor through an isolated external service (Judge0 CE by default, Piston adapter available), with rate limiting and timeouts.~~ Removed on 2026-12-21: the sandbox endpoint, adapters, and configuration were deleted; the challenge screen now only requests the AI review of the solution.
 
 **Next milestone:** Phase 10 — Quality Assurance and Deployment. Deployment configuration is in place; completing it requires the Neon project, backend host, release keystore, and Play Console account described in `Deployment.md`.
 

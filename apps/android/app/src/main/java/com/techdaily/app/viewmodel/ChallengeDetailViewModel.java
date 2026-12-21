@@ -13,7 +13,6 @@ import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.ChallengeHint;
 import com.techdaily.app.model.ChallengeLanguageVersion;
-import com.techdaily.app.model.CodeExecution;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,7 +28,6 @@ public class ChallengeDetailViewModel extends ViewModel {
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> reviewing = new MutableLiveData<>(false);
-    private final MutableLiveData<Boolean> running = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<Challenge> challenge = new MutableLiveData<>(null);
     private final MutableLiveData<String> selectedLanguageId = new MutableLiveData<>(null);
@@ -37,7 +35,6 @@ public class ChallengeDetailViewModel extends ViewModel {
     private final MutableLiveData<Integer> remainingHints = new MutableLiveData<>(0);
     private final MutableLiveData<String> referenceSolution = new MutableLiveData<>(null);
     private final MutableLiveData<List<ChallengeAttempt>> attempts = new MutableLiveData<>(null);
-    private final MutableLiveData<CodeExecution> executionResult = new MutableLiveData<>(null);
 
     private final List<ChallengeHint> allHints = new ArrayList<>();
     /** Last text the AI reviewed, per language, so an unchanged editor is not re-reviewed. */
@@ -100,22 +97,6 @@ public class ChallengeDetailViewModel extends ViewModel {
     @NonNull
     public LiveData<List<ChallengeAttempt>> getAttempts() {
         return attempts;
-    }
-
-    /** True while the sandbox is running the solution. */
-    @NonNull
-    public LiveData<Boolean> getRunning() {
-        return running;
-    }
-
-    @NonNull
-    public LiveData<CodeExecution> getExecutionResult() {
-        return executionResult;
-    }
-
-    /** One-shot event: the fragment renders the output once and consumes it. */
-    public void consumeExecution() {
-        executionResult.setValue(null);
     }
 
     public void load(@NonNull String challengeId) {
@@ -223,15 +204,22 @@ public class ChallengeDetailViewModel extends ViewModel {
     }
 
     /**
-     * Reviews the solution once after the user runs it. It never fires while
-     * typing, so the AI is only used when the user asked to see output, and an
-     * unchanged solution is not reviewed twice. Failures are surfaced through
-     * the error channel instead of being swallowed silently.
+     * Reviews the current solution with the AI when the user asks for a check.
+     * It saves the text first so the verdict belongs to exactly what was
+     * reviewed, and an unchanged solution is not reviewed twice. Failures are
+     * surfaced through the error channel instead of being swallowed silently.
      */
-    public void reviewAfterRun(@NonNull String challengeId, @Nullable String languageId,
+    public void reviewSolution(@NonNull String challengeId, @Nullable String languageId,
                                @NonNull String solutionText) {
-        if (languageId == null || solutionText.trim().isEmpty()
-                || solutionText.equals(lastReviewedText.get(languageId))
+        if (languageId == null) {
+            error.setValue("Choose a language first");
+            return;
+        }
+        if (solutionText.trim().isEmpty()) {
+            error.setValue("Write a solution before checking it");
+            return;
+        }
+        if (solutionText.equals(lastReviewedText.get(languageId))
                 || Boolean.TRUE.equals(reviewing.getValue())) {
             return;
         }
@@ -262,29 +250,6 @@ public class ChallengeDetailViewModel extends ViewModel {
                 }
                 reviewing.setValue(false);
             });
-        });
-    }
-
-    public void runCode(@Nullable String languageId, @NonNull String code) {
-        if (languageId == null) {
-            error.setValue("Choose a language first");
-            return;
-        }
-        if (code.trim().isEmpty()) {
-            error.setValue("Write a solution before running it");
-            return;
-        }
-
-        running.setValue(true);
-        error.setValue(null);
-        executionResult.setValue(null);
-        challengeRepository.executeCode(languageId, code, result -> {
-            running.setValue(false);
-            if (result.isSuccess()) {
-                executionResult.setValue(result.getData());
-            } else {
-                error.setValue(result.getError());
-            }
         });
     }
 

@@ -8,7 +8,6 @@ import com.techdaily.app.data.remote.ApiService;
 import com.techdaily.app.model.Challenge;
 import com.techdaily.app.model.ChallengeAttempt;
 import com.techdaily.app.model.ChallengeHint;
-import com.techdaily.app.model.CodeExecution;
 
 import java.util.List;
 
@@ -75,15 +74,6 @@ public final class ChallengeRepository {
         request.languageId = languageId;
         RemoteCalls.enqueue(api.reviewAttempt(challengeId, request), callback,
                 body -> Mappers.toAttempt(body.attempt));
-    }
-
-    public void executeCode(@NonNull String languageId, @NonNull String code,
-                            @NonNull RepositoryCallback<CodeExecution> callback) {
-        ApiDtos.CodeExecutionRequest request = new ApiDtos.CodeExecutionRequest();
-        request.languageId = languageId;
-        request.code = code;
-        RemoteCalls.enqueue(api.executeCode(request), callback,
-                body -> Mappers.toCodeExecution(body.execution));
     }
 
     public void getAttemptHistory(int page, int limit,

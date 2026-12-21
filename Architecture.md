@@ -99,7 +99,6 @@ It is **not** a course platform, coding competition, or certification applicatio
 - User profile and preferences.
 - Daily coding challenge delivery.
 - Manual code/solution editor with save and update.
-- Sandboxed code execution through an isolated external service.
 - Optional hints and reference solution reveal.
 - Daily technology insight.
 - Daily insight quiz with 3–5 multiple-choice questions.
@@ -213,7 +212,6 @@ flowchart TB
 | Testing | Jest or Vitest + Supertest | Unit and API tests |
 | Mobile testing | JUnit, Mockito, MockWebServer, Espresso | Unit, API-client, and UI tests |
 | AI | OpenRouter behind an adapter | Draft daily content |
-| Code execution | Isolated external sandbox behind an adapter (Judge0 CE by default; Piston for self-hosting) | Run submitted solutions outside the API process |
 | Scheduling | Dedicated scheduled worker / platform cron | Generation and publishing |
 | Version control | Git + GitHub | Source control |
 
@@ -482,7 +480,6 @@ Use versioned REST endpoints under `/api/v1`.
 | GET | `/api/v1/challenges/:challengeId/hints` | Retrieve hints |
 | PUT | `/api/v1/challenges/:challengeId/attempt` | Save/update a manual attempt |
 | POST | `/api/v1/challenges/:challengeId/complete` | Mark attempt completed |
-| POST | `/api/v1/code-execution` | Run code in the isolated sandbox (authenticated, rate limited) |
 
 ### 9.4 Insights and bookmarks
 
@@ -569,7 +566,6 @@ stateDiagram-v2
 - Keep AI provider keys on the server only.
 - Use HTTPS in production.
 - Do not execute submitted code in the API process.
-- Code execution is delegated to an isolated, rate-limited sandbox service behind an adapter; the API only validates and forwards the request.
 - Provide account deletion/data-retention behavior before public launch.
 
 ## 12. Testing Strategy
@@ -733,15 +729,6 @@ OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 OPENROUTER_MODEL=openrouter/auto
 CONTENT_TIMEZONE=Asia/Manila
 CONTENT_PUBLISH_TIME=06:00
-
-# Isolated code execution. Code never runs inside the API process.
-CODE_EXECUTION_PROVIDER=judge0
-JUDGE0_API_URL=https://ce.judge0.com
-JUDGE0_API_KEY=
-PISTON_API_URL=https://emkc.org/api/v2/piston
-PISTON_API_KEY=
-CODE_EXECUTION_RUN_TIMEOUT_MS=3000
-CODE_EXECUTION_COMPILE_TIMEOUT_MS=10000
 ```
 
 For production, `DATABASE_URL` must be the Neon PostgreSQL connection string supplied by Neon. Configure secrets through the hosting platform, not in source control.
@@ -937,26 +924,16 @@ Additional Phase 8 decisions:
   (API fields and both database schemas), and the WorkManager dependency were deleted. Content
   scheduling and progress tracking are unaffected.
 
-Post-Phase 8 enhancement: sandboxed code execution (product decision, 2026-12-19):
+Post-Phase 8 enhancement, later reversed: sandboxed code execution (2026-12-19 to 2026-12-21):
 
-- The product owner decided to include code execution, reversing the earlier first-release
-  exclusion. The rule that submitted code never runs inside the Express process still holds.
-- Execution goes through a `CodeExecutionProvider` adapter. Judge0 CE is the default because
-  Piston's public API became whitelist-only in 2026; the Piston adapter remains for self-hosted
-  deployments. The provider is selected with `CODE_EXECUTION_PROVIDER`.
-- `POST /api/v1/code-execution` requires authentication, validates `{ languageId, code, stdin? }`
-  with Zod (code capped at 20 KB, stdin at 2 KB), and is rate limited. Languages are resolved from
-  the database, and SQL (or any language without a sandbox runtime) returns
-  `LANGUAGE_NOT_EXECUTABLE`.
-- Timeouts come from `CODE_EXECUTION_RUN_TIMEOUT_MS` and `CODE_EXECUTION_COMPILE_TIMEOUT_MS`; the
-  sandbox enforces them, and the HTTP client aborts if it waits too long. Provider failures map to
-  a retryable `503 CODE_EXECUTION_UNAVAILABLE`.
-- The Android challenge screen has a "Run code" action. Its Output container shows stdout,
-  stderr, compiler output, exit code, sandbox status, and timeout state. The AI review remains a
-  separate flow (verdict dialog, attempt status, green editor border).
-- Sending code to a hosted sandbox is a third-party data flow. The public Judge0 CE instance is
-  intended for development and evaluation; production should use a self-hosted or contracted
-  sandbox before relying on it.
+- Code execution was briefly added as a post-Phase 8 enhancement, then removed on 2026-12-21.
+  The public Judge0 CE sandbox was unreliable, and self-hosting it needs a Linux host with
+  cgroup v1, which the Windows/WSL2 development machine does not provide.
+- The `POST /api/v1/code-execution` endpoint, the Judge0/Piston adapters, their configuration,
+  and the Android Output container were deleted. The challenge screen keeps a "Check solution"
+  action that only requests the AI review; the AI reasons about the code and never executes it.
+- AI review verdicts and feedback are still stored on the attempt, and the editor border still
+  reflects the verdict for the reviewed text.
 
 Additional Phase 10 decisions:
 
