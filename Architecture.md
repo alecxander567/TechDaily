@@ -752,7 +752,7 @@ android {
             buildConfigField "String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\""
         }
         release {
-            buildConfigField "String", "API_BASE_URL", "\"https://YOUR_PRODUCTION_API_HOST/api/v1/\""
+            buildConfigField "String", "API_BASE_URL", "\"https://techdaily-api.onrender.com/api/v1/\""
         }
     }
 }

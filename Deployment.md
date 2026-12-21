@@ -105,7 +105,7 @@ Run **either** the daily worker on a schedule **or** the scheduler process, not 
 
 1. Set the environment variables from section 1 in the host's secret manager.
 2. Run the migrations from section 2 (a release/pre-deploy command or your machine).
-3. Start the API and confirm `GET https://YOUR_HOST/health` and `GET https://YOUR_HOST/health/ready` return 200.
+3. Start the API and confirm `GET https://techdaily-api.onrender.com/health` and `GET https://techdaily-api.onrender.com/health/ready` return 200.
 4. Schedule the daily content worker at `CONTENT_PUBLISH_TIME` in `CONTENT_TIMEZONE` (or start the scheduler process).
 5. Run the worker once manually and check its JSON log line and the `content_generation_runs` table.
 
@@ -139,7 +139,7 @@ keyPassword=<key password>
 ```bash
 cd apps/android
 ./gradlew bundleRelease \
-  -PRELEASE_API_BASE_URL=https://YOUR_API_HOST/api/v1/ \
+  -PRELEASE_API_BASE_URL=https://techdaily-api.onrender.com/api/v1/ \
   -PVERSION_CODE=1 \
   -PVERSION_NAME=0.1.0
 ```
@@ -147,7 +147,7 @@ cd apps/android
 Output: `apps/android/app/build/outputs/bundle/release/app-release.aab`.
 
 - Without `keystore.properties` the release build is unsigned, which is fine for CI checks but cannot be uploaded.
-- `RELEASE_API_BASE_URL` defaults to a placeholder host; always pass the deployed API URL.
+- `RELEASE_API_BASE_URL` defaults to the deployed API (`https://techdaily-api.onrender.com/api/v1/`); pass the property to target another environment.
 - Release builds enable R8 shrinking. Gson wire DTO keep rules live in `app/proguard-rules.pro`.
 
 ### 4.3 Google Play (your step)

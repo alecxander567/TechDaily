@@ -60,10 +60,10 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Point this at the deployed API before publishing, for example:
+            // The deployed API is the default; override for another environment:
             //   ./gradlew bundleRelease -PRELEASE_API_BASE_URL=https://api.example.com/api/v1/
             def releaseApiBaseUrl = project.findProperty("RELEASE_API_BASE_URL")
-                    ?: "https://api.techdaily.example/api/v1/"
+                    ?: "https://techdaily-api.onrender.com/api/v1/"
             buildConfigField "String", "API_BASE_URL", "\"${releaseApiBaseUrl}\""
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
