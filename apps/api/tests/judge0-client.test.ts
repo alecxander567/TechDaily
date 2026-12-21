@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Judge0CodeExecutionProvider } from "../src/integrations/code-execution/judge0.client";
+import {
+  Judge0CodeExecutionProvider,
+  normalizeJavaSource,
+} from "../src/integrations/code-execution/judge0.client";
 
 const fetchMock = vi.fn();
 
@@ -148,5 +151,47 @@ describe("Judge0CodeExecutionProvider", () => {
     await expect(
       provider().execute({ languageSlug: "go", code: "package main" }),
     ).rejects.toMatchObject({ name: "CodeExecutionError", retryable: true });
+  });
+});
+
+describe("normalizeJavaSource", () => {
+  it("ignores a class name mentioned in a comment", () => {
+    const source = normalizeJavaSource(
+      "// Given a class Employee, return its salary\n" +
+        "public class Solution {\n  public static void main(String[] args) {}\n}",
+    );
+
+    expect(source).toContain("public class Main");
+    expect(source).toContain("class Employee");
+  });
+
+  it("keeps string literals unchanged", () => {
+    const source = normalizeJavaSource(
+      'public class Solution {\n' +
+        '  public static void main(String[] args) { System.out.println("Solution"); }\n}',
+    );
+
+    expect(source).toContain("public class Main");
+    expect(source).toContain('"Solution"');
+  });
+
+  it("renames the public type even when a helper class comes first", () => {
+    const source = normalizeJavaSource(
+      "class Node { int value; }\n" +
+        "public class Solution {\n  public static void main(String[] args) {}\n}",
+    );
+
+    expect(source).toContain("public class Main");
+    expect(source).toContain("class Node");
+    expect(source).not.toContain("public class Solution");
+  });
+
+  it("renames the type holding main when nothing is public", () => {
+    const source = normalizeJavaSource(
+      "class Helper {}\nclass Solution {\n  public static void main(String[] args) {}\n}",
+    );
+
+    expect(source).toContain("class Helper");
+    expect(source).toContain("class Main");
   });
 });

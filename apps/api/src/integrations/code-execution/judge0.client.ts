@@ -45,21 +45,125 @@ const LANGUAGE_PATTERNS: Record<string, RegExp> = {
 };
 
 const TOP_LEVEL_TYPE =
-  /\b(?:public\s+)?(?:final\s+|abstract\s+|sealed\s+|non-sealed\s+)*(?:class|interface|enum|record)\s+(\w+)/;
+  /\b(?:(public)\s+)?(?:final\s+|abstract\s+|sealed\s+|non-sealed\s+)*(?:class|interface|enum|record)\s+(\w+)/;
+
+const JAVA_MAIN = /\bstatic\s+void\s+main\s*\(/;
 
 /**
- * Judge0 compiles Java as Main.java and runs the Main class. Starter code whose
- * entry type has another name would fail to compile (public name mismatch) or
- * run ("could not find main class"), so the first top-level type and its
- * references are renamed to Main before submission.
+ * Marks which characters are code (true) and which belong to comments or
+ * string/char literals (false). Java text blocks are handled too. Keeping the
+ * same length lets callers map positions back to the original source.
+ */
+function codeMask(code: string): boolean[] {
+  const mask = new Array<boolean>(code.length).fill(true);
+  let index = 0;
+
+  const skip = (length: number) => {
+    for (let offset = 0; offset < length && index < code.length; offset += 1) {
+      mask[index] = false;
+      index += 1;
+    }
+  };
+
+  while (index < code.length) {
+    const char = code[index];
+    if (char === "/" && code[index + 1] === "/") {
+      while (index < code.length && code[index] !== "\n") skip(1);
+    } else if (char === "/" && code[index + 1] === "*") {
+      skip(2);
+      while (index < code.length && !(code[index] === "*" && code[index + 1] === "/")) {
+        skip(1);
+      }
+      skip(2);
+    } else if (char === '"' && code.slice(index, index + 3) === '"""') {
+      skip(3);
+      while (index < code.length && code.slice(index, index + 3) !== '"""') {
+        skip(1);
+      }
+      skip(3);
+    } else if (char === '"' || char === "'") {
+      const quote = char;
+      skip(1);
+      while (index < code.length && code[index] !== quote) {
+        skip(code[index] === "\\" ? 2 : 1);
+      }
+      skip(1);
+    } else {
+      index += 1;
+    }
+  }
+  return mask;
+}
+
+interface JavaType {
+  name: string;
+  index: number;
+  isPublic: boolean;
+}
+
+/** Top-level type declarations, found only in real code at brace depth zero. */
+function topLevelTypes(code: string, mask: boolean[]): JavaType[] {
+  const masked = code
+    .split("")
+    .map((char, index) => (mask[index] || char === "\n" ? char : " "))
+    .join("");
+
+  const types: JavaType[] = [];
+  const pattern = new RegExp(TOP_LEVEL_TYPE.source, "g");
+  let depth = 0;
+  let scanned = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(masked)) !== null) {
+    for (; scanned < match.index; scanned += 1) {
+      if (masked[scanned] === "{") depth += 1;
+      else if (masked[scanned] === "}") depth -= 1;
+    }
+    if (depth === 0) {
+      types.push({ name: match[2] ?? "", index: match.index, isPublic: match[1] !== undefined });
+    }
+  }
+  return types;
+}
+
+/**
+ * Judge0 compiles Java as Main.java and runs the Main class. The type to
+ * rename is the public one when present (Java requires a public type to match
+ * the file name), otherwise the type that declares main, otherwise the first
+ * top-level type. Only real code occurrences are renamed, so comments and
+ * string literals that mention the name stay untouched.
  */
 export function normalizeJavaSource(code: string): string {
-  const match = TOP_LEVEL_TYPE.exec(code);
-  const name = match?.[1];
-  if (!name || name === "Main") {
+  const mask = codeMask(code);
+  const types = topLevelTypes(code, mask);
+  if (types.length === 0) {
     return code;
   }
-  return code.replace(new RegExp(`\\b${name}\\b`, "g"), "Main");
+
+  const target =
+    types.find((type) => type.isPublic) ??
+    types.find((type, position) => {
+      const end = position + 1 < types.length ? types[position + 1]!.index : code.length;
+      return JAVA_MAIN.test(code.slice(type.index, end));
+    }) ??
+    types[0]!;
+
+  if (!target.name || target.name === "Main") {
+    return code;
+  }
+
+  const pattern = new RegExp(`\\b${target.name}\\b`, "g");
+  let result = "";
+  let start = 0;
+  while (start < code.length) {
+    const inCode = mask[start];
+    let end = start;
+    while (end < code.length && mask[end] === inCode) end += 1;
+    const segment = code.slice(start, end);
+    result += inCode ? segment.replace(pattern, "Main") : segment;
+    start = end;
+  }
+  return result;
 }
 
 function versionOf(name: string): number[] {
@@ -89,8 +193,6 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
   ) {}
 
   async execute(request: CodeExecutionRequest): Promise<CodeExecutionResult> {
-    const languageId = await this.resolveLanguageId(request.languageSlug);
-
     const controller = new AbortController();
     const requestTimeout = setTimeout(
       () => controller.abort(),
@@ -98,6 +200,8 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
     );
 
     try {
+      const languageId = await this.resolveLanguageId(request.languageSlug, controller.signal);
+
       const response = await fetch(
         `${this.baseUrl.replace(/\/$/, "")}/submissions?base64_encoded=false&wait=true`,
         {
@@ -157,14 +261,14 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
     };
   }
 
-  private async resolveLanguageId(slug: string): Promise<number> {
+  private async resolveLanguageId(slug: string, signal: AbortSignal): Promise<number> {
     const pattern = LANGUAGE_PATTERNS[slug];
     if (!pattern) {
       throw new CodeExecutionError(`Language "${slug}" is not supported for execution`, false);
     }
 
     if (!this.languageIds) {
-      this.languageIds = await this.loadLanguageIds();
+      this.languageIds = await this.loadLanguageIds(signal);
     }
     const languageId = this.languageIds.get(slug);
     if (languageId === undefined) {
@@ -173,11 +277,12 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
     return languageId;
   }
 
-  private async loadLanguageIds(): Promise<Map<string, number>> {
+  private async loadLanguageIds(signal: AbortSignal): Promise<Map<string, number>> {
     let languages: Judge0Language[];
     try {
       const response = await fetch(`${this.baseUrl.replace(/\/$/, "")}/languages`, {
         headers: this.headers(),
+        signal,
       });
       if (!response.ok) {
         throw new CodeExecutionError(`Sandbox languages responded with ${response.status}`);
@@ -186,6 +291,9 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
     } catch (error) {
       if (error instanceof CodeExecutionError) {
         throw error;
+      }
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new CodeExecutionError("Sandbox languages request timed out");
       }
       throw new CodeExecutionError(
         error instanceof Error ? error.message : "Could not load sandbox runtimes",
