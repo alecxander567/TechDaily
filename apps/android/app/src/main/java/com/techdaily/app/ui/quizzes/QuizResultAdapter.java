@@ -78,12 +78,23 @@ public final class QuizResultAdapter
                         ItemQuizResultOptionBinding.inflate(
                                 LayoutInflater.from(context), binding.optionList, false);
                 boolean selected = option.getId().equals(result.getSelectedOptionId());
-                optionBinding.optionText.setText(selected
-                        ? context.getString(R.string.quiz_option_selected, option.getOptionText())
-                        : option.getOptionText());
+                // When the answer was wrong, point at the option that was expected.
+                boolean showCorrect =
+                        !result.isCorrect() && option.getId().equals(result.getCorrectOptionId());
+
                 if (selected) {
+                    optionBinding.optionText.setText(context.getString(
+                            R.string.quiz_option_selected, option.getOptionText()));
                     optionBinding.optionText.setTypeface(Typeface.DEFAULT_BOLD);
                     optionBinding.optionText.setTextColor(color);
+                } else if (showCorrect) {
+                    optionBinding.optionText.setText(context.getString(
+                            R.string.quiz_option_correct_answer, option.getOptionText()));
+                    optionBinding.optionText.setTypeface(Typeface.DEFAULT_BOLD);
+                    optionBinding.optionText.setTextColor(
+                            ContextCompat.getColor(context, R.color.td_success));
+                } else {
+                    optionBinding.optionText.setText(option.getOptionText());
                 }
                 binding.optionList.addView(optionBinding.getRoot());
             }
