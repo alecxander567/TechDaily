@@ -28,6 +28,10 @@ interface Judge0Submission {
 /** Judge0 status id for "Time Limit Exceeded". */
 const STATUS_TIME_LIMIT_EXCEEDED = 5;
 
+/** One retry for a transient sandbox answer, after a short pause. */
+const SUBMISSION_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 500;
+
 /**
  * Language names differ between Judge0 deployments, so runtimes are resolved
  * from the instance's own /languages list and the newest matching version wins.
@@ -202,23 +206,18 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
     try {
       const languageId = await this.resolveLanguageId(request.languageSlug, controller.signal);
 
-      const response = await fetch(
-        `${this.baseUrl.replace(/\/$/, "")}/submissions?base64_encoded=false&wait=true`,
+      const response = await this.postSubmission(
         {
-          method: "POST",
-          headers: this.headers(),
-          body: JSON.stringify({
-            source_code:
-              request.languageSlug === "java"
-                ? normalizeJavaSource(request.code)
-                : request.code,
-            language_id: languageId,
-            stdin: request.stdin ?? "",
-            cpu_time_limit: env.CODE_EXECUTION_RUN_TIMEOUT_MS / 1000,
-            wall_time_limit: env.CODE_EXECUTION_RUN_TIMEOUT_MS / 1000 + 2,
-          }),
-          signal: controller.signal,
+          source_code:
+            request.languageSlug === "java"
+              ? normalizeJavaSource(request.code)
+              : request.code,
+          language_id: languageId,
+          stdin: request.stdin ?? "",
+          cpu_time_limit: env.CODE_EXECUTION_RUN_TIMEOUT_MS / 1000,
+          wall_time_limit: env.CODE_EXECUTION_RUN_TIMEOUT_MS / 1000 + 2,
         },
+        controller.signal,
       );
 
       if (!response.ok) {
@@ -259,6 +258,31 @@ export class Judge0CodeExecutionProvider implements CodeExecutionProvider {
       "Content-Type": "application/json",
       ...(this.apiKey ? { "X-Auth-Token": this.apiKey } : {}),
     };
+  }
+
+  /**
+   * Posts a submission, retrying once on a transient sandbox answer (429 or a
+   * 5xx such as the shared CE instance's occasional 502). Client errors and an
+   * aborted request are returned immediately: retrying them cannot help.
+   */
+  private async postSubmission(
+    body: Record<string, unknown>,
+    signal: AbortSignal,
+  ): Promise<Response> {
+    const url = `${this.baseUrl.replace(/\/$/, "")}/submissions?base64_encoded=false&wait=true`;
+    for (let attempt = 1; ; attempt += 1) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: this.headers(),
+        body: JSON.stringify(body),
+        signal,
+      });
+      const transient = response.status === 429 || response.status >= 500;
+      if (!transient || attempt >= SUBMISSION_ATTEMPTS || signal.aborted) {
+        return response;
+      }
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
+    }
   }
 
   private async resolveLanguageId(slug: string, signal: AbortSignal): Promise<number> {

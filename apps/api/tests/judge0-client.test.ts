@@ -146,11 +146,40 @@ describe("Judge0CodeExecutionProvider", () => {
   });
 
   it("marks sandbox failures as retryable", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ message: "down" }, 503));
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(LANGUAGES))
+      .mockResolvedValueOnce(jsonResponse({ message: "down" }, 503))
+      .mockResolvedValueOnce(jsonResponse({ message: "down" }, 503));
 
     await expect(
-      provider().execute({ languageSlug: "go", code: "package main" }),
+      provider().execute({ languageSlug: "python", code: "print(1)" }),
     ).rejects.toMatchObject({ name: "CodeExecutionError", retryable: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries a transient sandbox failure once", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(LANGUAGES))
+      .mockResolvedValueOnce(jsonResponse({ message: "bad gateway" }, 502))
+      .mockResolvedValueOnce(
+        jsonResponse({ stdout: "ok\n", exit_code: 0, status: { id: 3, description: "Accepted" } }),
+      );
+
+    const result = await provider().execute({ languageSlug: "python", code: "print('ok')" });
+
+    expect(result.stdout).toBe("ok\n");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry a client error", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(LANGUAGES))
+      .mockResolvedValueOnce(jsonResponse({ message: "invalid language" }, 400));
+
+    await expect(
+      provider().execute({ languageSlug: "python", code: "print(1)" }),
+    ).rejects.toMatchObject({ name: "CodeExecutionError", retryable: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 
