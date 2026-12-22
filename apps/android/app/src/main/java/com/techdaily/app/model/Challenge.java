@@ -22,12 +22,14 @@ public final class Challenge {
     private final String examples;
     private final int hintsCount;
     private final List<ChallengeLanguageVersion> languageVersions;
+    private final boolean completed;
 
     public Challenge(@NonNull String id, @NonNull String title, @NonNull String description,
                      @NonNull String difficulty, @NonNull String category,
                      @Nullable String publishedAt, @Nullable String requirements,
                      @Nullable String examples, int hintsCount,
-                     @Nullable List<ChallengeLanguageVersion> languageVersions) {
+                     @Nullable List<ChallengeLanguageVersion> languageVersions,
+                     boolean completed) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -40,6 +42,7 @@ public final class Challenge {
         this.languageVersions = languageVersions != null
                 ? Collections.unmodifiableList(languageVersions)
                 : Collections.emptyList();
+        this.completed = completed;
     }
 
     @NonNull
@@ -89,5 +92,10 @@ public final class Challenge {
     @NonNull
     public List<ChallengeLanguageVersion> getLanguageVersions() {
         return languageVersions;
+    }
+
+    /** True when the user has a completed attempt for this challenge. */
+    public boolean isCompleted() {
+        return completed;
     }
 }

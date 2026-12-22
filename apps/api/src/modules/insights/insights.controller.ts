@@ -7,7 +7,11 @@ import { insightsService } from "./insights.service";
 export const insightsController = {
   async list(req: Request, res: Response): Promise<void> {
     const query = res.locals.query as InsightListQuery;
-    const result = await insightsService.list(parsePagination(req.query), query.category);
+    const result = await insightsService.list(
+      currentUserId(req),
+      parsePagination(req.query),
+      query.category,
+    );
     res.status(200).json(result);
   },
 

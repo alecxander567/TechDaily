@@ -107,10 +107,13 @@ describe.skipIf(!hasTestDatabase)("tech insights", () => {
         submittedAt: new Date(),
       },
     });
-    const afterQuiz = await request(app)
-      .get(`/api/v1/insights/${published.id}`)
-      .set(auth(token));
+    const afterQuiz = await request(app).get(`/api/v1/insights/${published.id}`).set(auth(token));
     expect(afterQuiz.body.insight.quizCompleted).toBe(true);
+
+    const list = await request(app).get("/api/v1/insights").set(auth(token));
+    expect(list.body.items.find((item: { id: string }) => item.id === published.id)).toMatchObject({
+      quizCompleted: true,
+    });
 
     const hidden = await request(app).get(`/api/v1/insights/${draft.id}`).set(auth(token));
     expect(hidden.status).toBe(404);

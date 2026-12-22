@@ -1,6 +1,7 @@
 package com.techdaily.app.ui.insights;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -74,6 +75,8 @@ public final class InsightAdapter
                             insight.getEstimatedReadMinutes(),
                             insight.getEstimatedReadMinutes())));
             binding.insightIntroduction.setText(insight.getIntroduction());
+            binding.insightDone.setVisibility(
+                    insight.isQuizCompleted() ? View.VISIBLE : View.GONE);
             binding.getRoot().setOnClickListener(clicked -> listener.onInsightClick(insight));
         }
     }

@@ -9,7 +9,7 @@ function challengeIdOf(req: Request): string {
 
 export const challengesController = {
   async list(req: Request, res: Response): Promise<void> {
-    const result = await challengesService.list(parsePagination(req.query));
+    const result = await challengesService.list(currentUserId(req), parsePagination(req.query));
     res.status(200).json(result);
   },
 

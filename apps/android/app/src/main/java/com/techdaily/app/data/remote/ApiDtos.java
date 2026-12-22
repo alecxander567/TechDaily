@@ -87,6 +87,7 @@ public final class ApiDtos {
         public String examples;
         public Integer hintsCount;
         public List<ChallengeLanguageVersion> languageVersions;
+        public Boolean completed;
     }
 
     public static final class ChallengeSummary {

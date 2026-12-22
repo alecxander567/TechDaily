@@ -33,9 +33,16 @@ async function requireActiveLanguage(languageId: string) {
 }
 
 export const challengesService = {
-  async list(pagination: Pagination) {
-    const { items, total } = await challengesRepository.listPublished(pagination);
-    return paginated(items.map(toChallengeSummary), total, pagination);
+  async list(userId: string, pagination: Pagination) {
+    const { items, total } = await challengesRepository.listPublished(pagination, userId);
+    return paginated(
+      items.map((item) => ({
+        ...toChallengeSummary(item),
+        completed: item.attempts.length > 0,
+      })),
+      total,
+      pagination,
+    );
   },
 
   async getDetail(challengeId: string) {
@@ -82,11 +89,7 @@ export const challengesService = {
     await requirePublishedChallenge(challengeId);
     await requireActiveLanguage(input.languageId);
 
-    const existing = await challengesRepository.findAttempt(
-      userId,
-      challengeId,
-      input.languageId,
-    );
+    const existing = await challengesRepository.findAttempt(userId, challengeId, input.languageId);
     const attempt = await challengesRepository.saveAttempt(
       userId,
       challengeId,

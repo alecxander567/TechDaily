@@ -67,7 +67,7 @@ final class Mappers {
     @NonNull
     static Challenge toChallenge(@Nullable ApiDtos.Challenge dto) {
         if (dto == null) {
-            return new Challenge("", UNKNOWN, "", "EASY", "", null, null, null, 0, null);
+            return new Challenge("", UNKNOWN, "", "EASY", "", null, null, null, 0, null, false);
         }
         List<ChallengeLanguageVersion> versions = new ArrayList<>();
         for (ApiDtos.ChallengeLanguageVersion version : safeVersions(dto.languageVersions)) {
@@ -87,7 +87,8 @@ final class Mappers {
                 dto.requirements,
                 dto.examples,
                 dto.hintsCount != null ? dto.hintsCount : 0,
-                versions);
+                versions,
+                Boolean.TRUE.equals(dto.completed));
     }
 
     @NonNull

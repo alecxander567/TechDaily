@@ -10,14 +10,22 @@ import { recordCompletedActivity } from "../progress/activity";
 const publishedWhere = { status: "PUBLISHED" } as const;
 
 export const challengesRepository = {
-  async listPublished(pagination: Pagination) {
+  async listPublished(pagination: Pagination, userId: string) {
     const [items, total] = await Promise.all([
       prisma.codingChallenge.findMany({
         where: publishedWhere,
         orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
         skip: pagination.skip,
         take: pagination.take,
-        include: challengeSummaryInclude,
+        include: {
+          ...challengeSummaryInclude,
+          // Only the current user's completed attempt matters for the list badge.
+          attempts: {
+            where: { userId, status: "COMPLETED" },
+            select: { id: true },
+            take: 1,
+          },
+        },
       }),
       prisma.codingChallenge.count({ where: publishedWhere }),
     ]);
@@ -97,9 +105,7 @@ export const challengesRepository = {
       update: {
         solutionText,
         // A verdict belongs to the text that was reviewed.
-        ...(clearReview
-          ? { verdict: null, reviewFeedback: null, reviewedAt: null }
-          : {}),
+        ...(clearReview ? { verdict: null, reviewFeedback: null, reviewedAt: null } : {}),
       },
       create: { userId, challengeId, languageId, solutionText },
       include: attemptInclude,

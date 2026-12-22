@@ -1,6 +1,7 @@
 package com.techdaily.app.ui.challenges;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -74,6 +75,8 @@ public final class ChallengeAdapter
                             R.plurals.hints_count, challenge.getHintsCount(),
                             challenge.getHintsCount())));
             binding.challengeDescription.setText(challenge.getDescription());
+            binding.challengeDone.setVisibility(
+                    challenge.isCompleted() ? View.VISIBLE : View.GONE);
             binding.getRoot().setOnClickListener(clicked -> listener.onChallengeClick(challenge));
         }
     }

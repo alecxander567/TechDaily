@@ -18,29 +18,19 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.color.MaterialColors;
 import com.techdaily.app.R;
-import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.databinding.FragmentHomeBinding;
-import com.techdaily.app.model.Challenge;
-import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
 import com.techdaily.app.model.Streak;
+import com.techdaily.app.ui.common.MessageDialog;
 import com.techdaily.app.ui.news.NewsAdapter;
 import com.techdaily.app.viewmodel.HomeViewModel;
 
 public class HomeFragment extends Fragment {
 
-    private static final String ARG_CHALLENGE_ID = "challengeId";
-    private static final String ARG_INSIGHT_ID = "insightId";
-
     @Nullable
     private FragmentHomeBinding binding;
     private HomeViewModel viewModel;
     private NewsAdapter newsAdapter;
-
-    @Nullable
-    private Challenge todayChallenge;
-    @Nullable
-    private Insight todayInsight;
 
     @Nullable
     @Override
@@ -69,27 +59,7 @@ public class HomeFragment extends Fragment {
                 navigate(R.id.action_homeFragment_to_bookmarkListFragment));
         binding.progressCard.setOnClickListener(clicked ->
                 navigate(R.id.action_homeFragment_to_progressFragment));
-        binding.todayOpenButton.setOnClickListener(clicked -> openTodayChallenge());
-        binding.todayInsightOpenButton.setOnClickListener(clicked -> openTodayInsight());
 
-        viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> {
-            boolean isLoading = Boolean.TRUE.equals(loading);
-            binding.todayProgress.setVisibility(isLoading ? View.VISIBLE : View.GONE);
-            if (isLoading) {
-                binding.todayEmpty.setVisibility(View.GONE);
-                binding.todayError.setVisibility(View.GONE);
-                binding.todayInsightEmpty.setVisibility(View.GONE);
-                binding.insightError.setVisibility(View.GONE);
-            }
-        });
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            MessageDialog.show(this, message);
-        });
-        viewModel.getTodayChallenge().observe(getViewLifecycleOwner(), this::renderToday);
-        viewModel.getTodayChallengeDone().observe(getViewLifecycleOwner(), done ->
-                binding.todayDone.setVisibility(
-                        Boolean.TRUE.equals(done) ? View.VISIBLE : View.GONE));
-        viewModel.getTodayInsight().observe(getViewLifecycleOwner(), this::renderTodayInsight);
         viewModel.getStreak().observe(getViewLifecycleOwner(), this::renderStreak);
         viewModel.getStreakError().observe(getViewLifecycleOwner(), message -> {
             if (message != null) {
@@ -109,52 +79,6 @@ public class HomeFragment extends Fragment {
         });
 
         viewModel.load();
-    }
-
-    private void renderToday(@Nullable Challenge challenge) {
-        if (binding == null) {
-            return;
-        }
-        todayChallenge = challenge;
-        boolean hasChallenge = challenge != null;
-        binding.todayTitle.setVisibility(hasChallenge ? View.VISIBLE : View.GONE);
-        binding.todayMeta.setVisibility(hasChallenge ? View.VISIBLE : View.GONE);
-        binding.todayOpenButton.setVisibility(hasChallenge ? View.VISIBLE : View.GONE);
-        binding.todayEmpty.setVisibility(hasChallenge ? View.GONE : View.VISIBLE);
-
-        if (challenge == null) {
-            binding.todayDone.setVisibility(View.GONE);
-            return;
-        }
-
-        binding.todayTitle.setText(challenge.getTitle());
-        binding.todayMeta.setText(requireContext().getString(
-                R.string.challenge_meta,
-                challenge.getDifficulty(),
-                challenge.getCategory(),
-                getResources().getQuantityString(
-                        R.plurals.hints_count,
-                        challenge.getHintsCount(),
-                        challenge.getHintsCount())));
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (viewModel != null) {
-            // Returning from a challenge or insight may have changed completion.
-            viewModel.refreshDailyContent();
-        }
-    }
-
-    private void openTodayChallenge() {
-        if (todayChallenge == null) {
-            return;
-        }
-        Bundle arguments = new Bundle();
-        arguments.putString(ARG_CHALLENGE_ID, todayChallenge.getId());
-        NavHostFragment.findNavController(this)
-                .navigate(R.id.action_homeFragment_to_challengeDetailFragment, arguments);
     }
 
     /** Colored flame while the streak is alive, gray once it is not counted. */
@@ -191,44 +115,6 @@ public class HomeFragment extends Fragment {
         binding.streakText.setTextColor(gray);
         binding.streakText.setText(R.string.streak_unavailable);
         binding.streakBest.setVisibility(View.GONE);
-    }
-
-    private void renderTodayInsight(@Nullable Insight insight) {
-        if (binding == null) {
-            return;
-        }
-        todayInsight = insight;
-        boolean hasInsight = insight != null;
-        binding.todayInsightTitle.setVisibility(hasInsight ? View.VISIBLE : View.GONE);
-        binding.todayInsightMeta.setVisibility(hasInsight ? View.VISIBLE : View.GONE);
-        binding.todayInsightOpenButton.setVisibility(hasInsight ? View.VISIBLE : View.GONE);
-        binding.todayInsightEmpty.setVisibility(hasInsight ? View.GONE : View.VISIBLE);
-
-        if (insight == null) {
-            binding.todayInsightDone.setVisibility(View.GONE);
-            return;
-        }
-
-        binding.todayInsightTitle.setText(insight.getTitle());
-        binding.todayInsightDone.setVisibility(
-                insight.isQuizCompleted() ? View.VISIBLE : View.GONE);
-        binding.todayInsightMeta.setText(requireContext().getString(
-                R.string.insight_meta,
-                insight.getCategory().getName(),
-                getResources().getQuantityString(
-                        R.plurals.minutes_read,
-                        insight.getEstimatedReadMinutes(),
-                        insight.getEstimatedReadMinutes())));
-    }
-
-    private void openTodayInsight() {
-        if (todayInsight == null) {
-            return;
-        }
-        Bundle arguments = new Bundle();
-        arguments.putString(ARG_INSIGHT_ID, todayInsight.getId());
-        NavHostFragment.findNavController(this)
-                .navigate(R.id.action_homeFragment_to_insightDetailFragment, arguments);
     }
 
     private void navigate(int actionId) {

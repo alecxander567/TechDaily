@@ -6,14 +6,17 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.NavGraph;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.google.android.material.badge.BadgeDrawable;
 import com.techdaily.app.data.remote.ServerWakeManager;
 import com.techdaily.app.databinding.ActivityMainBinding;
 import com.techdaily.app.di.AppContainer;
+import com.techdaily.app.viewmodel.DailyBadgesViewModel;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -21,6 +24,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     @Nullable
     private NavController navController;
+    @Nullable
+    private DailyBadgesViewModel badgesViewModel;
     private boolean syncingSelection;
     private boolean navigationReady;
     private boolean wakeVisible;
@@ -31,6 +36,12 @@ public class MainActivity extends AppCompatActivity {
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        badgesViewModel = new ViewModelProvider(this).get(DailyBadgesViewModel.class);
+        badgesViewModel.getChallengePending().observe(this, pending ->
+                setNavBadge(R.id.nav_challenges, Boolean.TRUE.equals(pending)));
+        badgesViewModel.getInsightPending().observe(this, pending ->
+                setNavBadge(R.id.nav_insights, Boolean.TRUE.equals(pending)));
 
         binding.wakeRetry.setOnClickListener(clicked -> {
             wakeVisible = false;
@@ -65,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
                 wakeVisible = false;
                 binding.wakeOverlay.setVisibility(View.GONE);
                 setUpNavigation();
+                refreshBadges();
             }
 
             @Override
@@ -97,9 +109,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!navigationReady || wakeVisible) {
+            return;
+        }
         // Coming back to a long-idle app also needs the backend awake first.
-        if (navigationReady && !wakeVisible && ServerWakeManager.needsWake()) {
+        if (ServerWakeManager.needsWake()) {
             beginWake();
+        } else {
+            refreshBadges();
         }
     }
 
@@ -137,6 +154,10 @@ public class MainActivity extends AppCompatActivity {
             binding.toolbar.setVisibility(isAuth ? View.GONE : View.VISIBLE);
             binding.bottomNav.setVisibility(isAuth ? View.GONE : View.VISIBLE);
             syncFooterSelection(destination.getId());
+            if (!isAuth) {
+                // Completion changes while navigating, so refresh the dots here too.
+                refreshBadges();
+            }
         });
     }
 
@@ -167,9 +188,36 @@ public class MainActivity extends AppCompatActivity {
         return true;
     }
 
+    /** Refreshes the footer dots for today's incomplete challenge and insight. */
+    private void refreshBadges() {
+        if (badgesViewModel == null) {
+            return;
+        }
+        if (AppContainer.get().tokenStorage().hasSession()) {
+            badgesViewModel.refresh();
+        } else {
+            badgesViewModel.clear();
+        }
+    }
+
+    private void setNavBadge(int menuItemId, boolean visible) {
+        if (binding == null) {
+            return;
+        }
+        if (!visible) {
+            binding.bottomNav.removeBadge(menuItemId);
+            return;
+        }
+        BadgeDrawable badge = binding.bottomNav.getOrCreateBadge(menuItemId);
+        badge.setVisible(true);
+    }
+
     /** Signs out from any screen; the toolbar action is hidden on auth screens. */
     private void signOut() {
         AppContainer.get().authRepository().logout(result -> {
+            if (badgesViewModel != null) {
+                badgesViewModel.clear();
+            }
             if (navController == null) {
                 return;
             }

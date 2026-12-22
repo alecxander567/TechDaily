@@ -5,66 +5,26 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.techdaily.app.data.repository.ChallengeRepository;
-import com.techdaily.app.data.repository.DailyContentRepository;
 import com.techdaily.app.data.repository.NewsRepository;
 import com.techdaily.app.data.repository.ProgressRepository;
 import com.techdaily.app.di.AppContainer;
-import com.techdaily.app.model.Challenge;
-import com.techdaily.app.model.ChallengeAttempt;
-import com.techdaily.app.model.DailyContent;
-import com.techdaily.app.model.Insight;
 import com.techdaily.app.model.NewsItem;
 import com.techdaily.app.model.Streak;
 
 import java.util.List;
 
-/** Presentation state for the home screen's daily content and tech news. */
+/** Presentation state for the home screen's tech news and learning streak. */
 public class HomeViewModel extends ViewModel {
 
-    private final DailyContentRepository dailyContentRepository =
-            AppContainer.get().dailyContentRepository();
-    private final ChallengeRepository challengeRepository = AppContainer.get().challengeRepository();
     private final NewsRepository newsRepository = AppContainer.get().newsRepository();
     private final ProgressRepository progressRepository = AppContainer.get().progressRepository();
 
-    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
-    private final MutableLiveData<String> error = new MutableLiveData<>(null);
-    private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
-    private final MutableLiveData<Boolean> todayChallengeDone = new MutableLiveData<>(false);
-    private final MutableLiveData<Insight> todayInsight = new MutableLiveData<>(null);
     private final MutableLiveData<Streak> streak = new MutableLiveData<>(null);
     private final MutableLiveData<String> streakError = new MutableLiveData<>(null);
 
     private final MutableLiveData<Boolean> newsLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> newsError = new MutableLiveData<>(null);
     private final MutableLiveData<List<NewsItem>> news = new MutableLiveData<>(null);
-
-    @NonNull
-    public LiveData<Boolean> getLoading() {
-        return loading;
-    }
-
-    @NonNull
-    public LiveData<String> getError() {
-        return error;
-    }
-
-    @NonNull
-    public LiveData<Challenge> getTodayChallenge() {
-        return todayChallenge;
-    }
-
-    /** True when the user has a completed attempt for today's challenge. */
-    @NonNull
-    public LiveData<Boolean> getTodayChallengeDone() {
-        return todayChallengeDone;
-    }
-
-    @NonNull
-    public LiveData<Insight> getTodayInsight() {
-        return todayInsight;
-    }
 
     @NonNull
     public LiveData<Streak> getStreak() {
@@ -92,52 +52,8 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void load() {
-        loadDailyContent();
         loadNews();
         loadStreak();
-    }
-
-    private void loadDailyContent() {
-        loading.setValue(true);
-        error.setValue(null);
-        dailyContentRepository.getToday(result -> {
-            loading.setValue(false);
-            if (result.isSuccess()) {
-                DailyContent content = result.getData();
-                Challenge challenge = content != null ? content.getChallenge() : null;
-                Insight insight = content != null ? content.getInsight() : null;
-                todayChallenge.setValue(challenge);
-                todayInsight.setValue(insight);
-                if (challenge != null) {
-                    loadChallengeStatus(challenge.getId());
-                } else {
-                    todayChallengeDone.setValue(false);
-                }
-            } else {
-                error.setValue(result.getError());
-            }
-        });
-    }
-
-    /** Re-fetches today's content so completion badges update after a detail screen. */
-    public void refreshDailyContent() {
-        loadDailyContent();
-    }
-
-    private void loadChallengeStatus(@NonNull String challengeId) {
-        challengeRepository.getAttempts(challengeId, result -> {
-            if (!result.isSuccess() || result.getData() == null) {
-                return;
-            }
-            boolean done = false;
-            for (ChallengeAttempt attempt : result.getData()) {
-                if (attempt.isCompleted()) {
-                    done = true;
-                    break;
-                }
-            }
-            todayChallengeDone.setValue(done);
-        });
     }
 
     private void loadNews() {

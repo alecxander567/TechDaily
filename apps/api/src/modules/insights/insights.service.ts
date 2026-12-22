@@ -14,9 +14,20 @@ async function requirePublishedInsight(insightId: string) {
 }
 
 export const insightsService = {
-  async list(pagination: Pagination, categorySlug?: string) {
-    const { items, total } = await insightsRepository.listPublished(pagination, categorySlug);
-    return paginated(items.map(toInsightSummary), total, pagination);
+  async list(userId: string, pagination: Pagination, categorySlug?: string) {
+    const { items, total } = await insightsRepository.listPublished(
+      pagination,
+      categorySlug,
+      userId,
+    );
+    return paginated(
+      items.map((item) => ({
+        ...toInsightSummary(item),
+        quizCompleted: item.quizAttempts.length > 0,
+      })),
+      total,
+      pagination,
+    );
   },
 
   async getDetail(insightId: string, userId: string) {

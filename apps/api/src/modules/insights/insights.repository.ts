@@ -12,7 +12,7 @@ function publishedListWhere(categorySlug?: string) {
 }
 
 export const insightsRepository = {
-  async listPublished(pagination: Pagination, categorySlug?: string) {
+  async listPublished(pagination: Pagination, categorySlug: string | undefined, userId: string) {
     const where = publishedListWhere(categorySlug);
     const [items, total] = await Promise.all([
       prisma.techInsight.findMany({
@@ -20,7 +20,15 @@ export const insightsRepository = {
         orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
         skip: pagination.skip,
         take: pagination.take,
-        include: insightSummaryInclude,
+        include: {
+          ...insightSummaryInclude,
+          // Only the current user's submitted quiz matters for the list badge.
+          quizAttempts: {
+            where: { userId, submittedAt: { not: null } },
+            select: { id: true },
+            take: 1,
+          },
+        },
       }),
       prisma.techInsight.count({ where }),
     ]);

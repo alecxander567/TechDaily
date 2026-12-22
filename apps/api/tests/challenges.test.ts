@@ -213,6 +213,11 @@ describe.skipIf(!hasTestDatabase)("coding challenges", () => {
       .set(auth(token))
       .send({ languageId, solutionText: "done" });
 
+    const before = await request(app).get("/api/v1/challenges").set(auth(token));
+    expect(
+      before.body.items.find((item: { id: string }) => item.id === challenge.id),
+    ).toMatchObject({ completed: false });
+
     const completed = await request(app)
       .post(`/api/v1/challenges/${challenge.id}/complete`)
       .set(auth(token))
@@ -220,6 +225,11 @@ describe.skipIf(!hasTestDatabase)("coding challenges", () => {
     expect(completed.status).toBe(200);
     expect(completed.body.attempt.status).toBe("COMPLETED");
     expect(completed.body.attempt.completedAt).toBeTruthy();
+
+    const after = await request(app).get("/api/v1/challenges").set(auth(token));
+    expect(after.body.items.find((item: { id: string }) => item.id === challenge.id)).toMatchObject(
+      { completed: true },
+    );
 
     const history = await request(app).get("/api/v1/challenges/attempts").set(auth(token));
     expect(history.body.items[0]).toMatchObject({
