@@ -67,12 +67,12 @@ export const insightsRepository = {
     });
   },
 
-  /** Recent titles are fed to the AI prompt to avoid repeating topics. */
-  listRecentTitles(limit: number) {
+  /** Recent titles and categories are fed to the AI prompt to avoid repetition. */
+  listRecentCoverage(limit: number) {
     return prisma.techInsight.findMany({
       orderBy: { createdAt: "desc" },
       take: limit,
-      select: { title: true },
+      select: { title: true, category: { select: { slug: true } } },
     });
   },
 

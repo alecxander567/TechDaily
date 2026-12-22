@@ -4,17 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../src/integrations/ai/ai-provider.factory", () => ({
   getAiProvider: vi.fn(),
 }));
-// The daily-content endpoint also ensures a challenge; keep it out of this test
-// so the AI provider mock is only used for the insight.
-vi.mock("../src/modules/challenges/challenge-generation.service", () => ({
-  challengeGenerationService: { ensureForDate: vi.fn().mockResolvedValue(null) },
-}));
 
 import { app } from "../src/app";
 import { env } from "../src/config/env";
 import { prisma } from "../src/database/prisma";
 import { getAiProvider } from "../src/integrations/ai/ai-provider.factory";
-import { insightSourceKeyForDate } from "../src/modules/insights/insight-generation.service";
+import {
+  insightGenerationService,
+  insightSourceKeyForDate,
+} from "../src/modules/insights/insight-generation.service";
 import { calendarDateToUtc, dateInTimeZone } from "../src/shared/utils/date";
 import { hasTestDatabase, resetDatabase } from "./test-db";
 
@@ -67,16 +65,27 @@ describe.skipIf(!hasTestDatabase)("AI-generated daily insights", () => {
     const complete = vi.fn().mockResolvedValue(validInsightJson());
     vi.mocked(getAiProvider).mockReturnValue({ name: "fake", complete });
 
-    const first = await request(app).get("/api/v1/daily-content/today").set(auth(token));
-    expect(first.status).toBe(200);
-    const insight = first.body.dailyContent.insight;
-    expect(insight.title).toBe("Understanding idempotency keys");
-    expect(insight.category.slug).toBe("software-engineering");
-    expect(insight.sourceUrl).toBeNull();
-
-    const second = await request(app).get("/api/v1/daily-content/today").set(auth(token));
-    expect(second.body.dailyContent.insight.id).toBe(insight.id);
+    const insight = await insightGenerationService.ensureForDate(todayContentDate());
+    const repeated = await insightGenerationService.ensureForDate(todayContentDate());
+    expect(repeated.id).toBe(insight.id);
     expect(complete).toHaveBeenCalledTimes(1);
+
+    await prisma.dailyContent.create({
+      data: {
+        contentDate: todayContentDate(),
+        timezonePolicy: env.CONTENT_TIMEZONE,
+        insightId: insight.id,
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+      },
+    });
+
+    const response = await request(app).get("/api/v1/daily-content/today").set(auth(token));
+    expect(response.status).toBe(200);
+    const served = response.body.dailyContent.insight;
+    expect(served.title).toBe("Understanding idempotency keys");
+    expect(served.category.slug).toBe("software-engineering");
+    expect(served.sourceUrl).toBeNull();
 
     const stored = await prisma.techInsight.findUnique({
       where: { sourceKey: insightSourceKeyForDate(todayContentDate()) },
@@ -84,7 +93,7 @@ describe.skipIf(!hasTestDatabase)("AI-generated daily insights", () => {
     expect(stored).not.toBeNull();
 
     const list = await request(app).get("/api/v1/insights").set(auth(token));
-    expect(list.body.items.some((item: { id: string }) => item.id === insight.id)).toBe(true);
+    expect(list.body.items.some((item: { id: string }) => item.id === served.id)).toBe(true);
 
     const runs = await prisma.contentGenerationRun.findMany({
       where: { contentType: "INSIGHT" },
@@ -93,13 +102,15 @@ describe.skipIf(!hasTestDatabase)("AI-generated daily insights", () => {
     expect(runs[0]).toMatchObject({ status: "SUCCEEDED", promptVersion: 1 });
   });
 
-  it("still serves the daily content when AI generation fails", async () => {
+  it("keeps today's insight empty when AI generation fails", async () => {
     const token = await registerUser("ai-down@test.techdaily");
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.mocked(getAiProvider).mockReturnValue({
       name: "fake",
       complete: vi.fn().mockRejectedValue(new Error("provider down")),
     });
+
+    await expect(insightGenerationService.ensureForDate(todayContentDate())).rejects.toThrow();
 
     const response = await request(app).get("/api/v1/daily-content/today").set(auth(token));
     expect(response.status).toBe(200);

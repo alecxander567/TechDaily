@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { INSIGHT_CATEGORIES } from "../src/modules/insights/insight-categories";
 
 const prisma = new PrismaClient();
 
@@ -17,33 +18,13 @@ const languages = [
   { name: "TypeScript", slug: "typescript" },
 ];
 
-const categories = [
-  {
-    name: "Web Development",
-    slug: "web-development",
-    description: "How browsers, HTTP, and web APIs fit together.",
-  },
-  {
-    name: "Databases",
-    slug: "databases",
-    description: "Data modeling, SQL, and storage systems.",
-  },
-  {
-    name: "Software Engineering",
-    slug: "software-engineering",
-    description: "Practices for building reliable software.",
-  },
-  {
-    name: "AI & Machine Learning",
-    slug: "ai-machine-learning",
-    description: "How modern AI systems work and where they help.",
-  },
-  {
-    name: "Computer Science",
-    slug: "computer-science",
-    description: "Core concepts behind computing.",
-  },
-];
+// The supported insight categories live in one place; the seed only mirrors
+// them into the database for local browsing.
+const categories = Object.entries(INSIGHT_CATEGORIES).map(([slug, category]) => ({
+  slug,
+  name: category.name,
+  description: category.description,
+}));
 
 async function main(): Promise<void> {
   for (const language of languages) {

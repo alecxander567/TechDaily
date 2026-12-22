@@ -6,16 +6,11 @@ import { prisma } from "../src/database/prisma";
 import { calendarDateToUtc, dateInTimeZone } from "../src/shared/utils/date";
 import { hasTestDatabase, resetDatabase } from "./test-db";
 
-// Challenge generation calls an AI provider; the daily-content test controls it.
-vi.mock("../src/modules/challenges/challenge-generation.service", () => ({
-  challengeGenerationService: { ensureForDate: vi.fn().mockResolvedValue(null) },
-}));
-// Solution review uses the same provider factory; individual tests inject a fake.
+// Solution review uses the AI provider factory; individual tests inject a fake.
 vi.mock("../src/integrations/ai/ai-provider.factory", () => ({
   getAiProvider: vi.fn(),
 }));
 
-import { challengeGenerationService } from "../src/modules/challenges/challenge-generation.service";
 import { getAiProvider } from "../src/integrations/ai/ai-provider.factory";
 
 async function registerUser(email: string): Promise<string> {
@@ -314,22 +309,10 @@ describe.skipIf(!hasTestDatabase)("coding challenges", () => {
     const token = await registerUser("daily@test.techdaily");
     const challenge = await createChallenge();
 
+    // Reading today's content never generates anything; an unpublished day is empty.
     const empty = await request(app).get("/api/v1/daily-content/today").set(auth(token));
     expect(empty.status).toBe(200);
     expect(empty.body.dailyContent.challenge).toBeNull();
-
-    const detailed = await prisma.codingChallenge.findUniqueOrThrow({
-      where: { id: challenge.id },
-      include: { hints: true, languageVersions: { include: { language: true } } },
-    });
-    vi.mocked(challengeGenerationService.ensureForDate).mockResolvedValueOnce(detailed);
-
-    const generated = await request(app).get("/api/v1/daily-content/today").set(auth(token));
-    expect(generated.status).toBe(200);
-    expect(generated.body.dailyContent.challenge).toMatchObject({
-      id: challenge.id,
-      title: "Two Sum",
-    });
 
     const contentDate = calendarDateToUtc(dateInTimeZone(env.CONTENT_TIMEZONE));
     await prisma.dailyContent.create({

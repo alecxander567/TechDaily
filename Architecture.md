@@ -891,8 +891,10 @@ Additional Phase 7 decisions:
   and invalid or duplicate output, since a second completion may be valid.
 - Titles are compared after normalization (case and punctuation), so a near-identical topic is
   rejected instead of published.
-- Instead of a seeded fallback library, daily content serves the most recently published
-  challenge/insight when generation fails, so a provider outage never leaves an empty day.
+- Daily content generation belongs to the publishing job only. `GET /daily-content/today` reads
+  the published row for the date and never calls the AI provider, so the request returns
+  immediately even on a cold start; an unpublished day returns `challenge: null` and
+  `insight: null`, which the Android app renders as its empty state.
 - The Android bottom navigation keeps its five destinations; progress is reached from Home and
   Profile, and the full activity history from the progress screen.
 
@@ -906,9 +908,8 @@ Additional Phase 8 decisions:
   from the user's timezone (so DST and clock changes are handled). Push can be added later without
   changing the stored preferences.
 - `CONTENT_PUBLISH_TIME` is the time the scheduled worker runs, in `CONTENT_TIMEZONE`. The API
-  keeps calendar-date semantics: content for a date is served as soon as it is published, and
-  lazy generation in `GET /daily-content/today` remains a safety net. Running the job before the
-  publish time is harmless because publishing is idempotent.
+  keeps calendar-date semantics: content for a date is served as soon as it is published.
+  Running the job before the publish time is harmless because publishing is idempotent.
 - The publishing worker is both a one-shot entry point (`npm run job:daily-content`, for cron or a
   platform scheduler) and a long-running scheduler (`npm run job:scheduler`, for hosts without
   cron). `--date=YYYY-MM-DD` allows a deliberate backfill.

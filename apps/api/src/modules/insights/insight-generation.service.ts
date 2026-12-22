@@ -36,14 +36,16 @@ export const insightGenerationService = {
       return existing;
     }
 
-    const recent = await insightsRepository.listRecentTitles(10);
+    const recent = await insightsRepository.listRecentCoverage(10);
     const recentTitles = recent.map((insight) => insight.title);
+    const recentCategories = recent.map((insight) => insight.category.slug);
 
     try {
       const provider = getAiProvider();
       const prompt = buildInsightPrompt({
         contentDate: utcDateToCalendarDate(contentDate),
         recentTitles,
+        recentCategories,
       });
 
       const draft = await runAuditedGeneration(

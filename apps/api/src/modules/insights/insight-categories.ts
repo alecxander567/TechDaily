@@ -23,6 +23,18 @@ export const INSIGHT_CATEGORIES = {
     name: "Software Engineering",
     description: "Practices for building reliable software.",
   },
+  networking: {
+    name: "Networking",
+    description: "How devices, protocols, and the internet move data.",
+  },
+  cybersecurity: {
+    name: "Cybersecurity",
+    description: "Threats, defenses, and secure system design.",
+  },
+  "cloud-computing": {
+    name: "Cloud Computing",
+    description: "Cloud services, deployment models, and scalable infrastructure.",
+  },
 } as const;
 
 export type InsightCategorySlug = keyof typeof INSIGHT_CATEGORIES;

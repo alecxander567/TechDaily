@@ -6,7 +6,7 @@ vi.mock("../src/integrations/ai/ai-provider.factory", () => ({
 vi.mock("../src/modules/insights/insights.repository", () => ({
   insightsRepository: {
     findBySourceKey: vi.fn(),
-    listRecentTitles: vi.fn(),
+    listRecentCoverage: vi.fn(),
     upsertCategory: vi.fn(),
     createGenerated: vi.fn(),
   },
@@ -37,7 +37,7 @@ describe("insightGenerationService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.mocked(insightsRepository.listRecentTitles).mockResolvedValue([]);
+    vi.mocked(insightsRepository.listRecentCoverage).mockResolvedValue([]);
   });
 
   it("returns the stored insight without calling the AI provider", async () => {

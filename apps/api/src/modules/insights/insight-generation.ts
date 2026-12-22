@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { INSIGHT_CATEGORY_SLUGS, type InsightCategorySlug } from "./insight-categories";
+import {
+  INSIGHT_CATEGORIES,
+  INSIGHT_CATEGORY_SLUGS,
+  type InsightCategorySlug,
+} from "./insight-categories";
 
 const categorySlugSchema = z.enum(
   INSIGHT_CATEGORY_SLUGS as [InsightCategorySlug, ...InsightCategorySlug[]],
@@ -31,6 +35,7 @@ export class InsightGenerationError extends Error {
 export interface InsightPromptContext {
   contentDate: string;
   recentTitles: string[];
+  recentCategories?: string[];
 }
 
 /** Prompt for one practical, self-contained daily insight in a strict JSON shape. */
@@ -45,6 +50,11 @@ export function buildInsightPrompt(context: InsightPromptContext): {
     '{"title":"...","categorySlug":"...","introduction":"...","body":"...","practicalExample":"...","realWorldApplication":"...","keyTakeaway":"..."}',
     "Rules:",
     `- categorySlug must be one of: ${INSIGHT_CATEGORY_SLUGS.join(", ")}.`,
+    "- What each category covers:",
+    ...Object.entries(INSIGHT_CATEGORIES).map(
+      ([slug, category]) => `  - ${slug} (${category.name}): ${category.description}`,
+    ),
+    "- Pick the category that best fits the topic, but rotate across categories: do not reuse a recently covered category when another one fits.",
     "- title: at most 100 characters, plain text, no markdown.",
     "- introduction: 1-3 sentences framing why the topic matters.",
     "- body: 2-4 short paragraphs separated by \\n\\n, explaining the concept clearly.",
@@ -60,6 +70,11 @@ export function buildInsightPrompt(context: InsightPromptContext): {
     `Date: ${context.contentDate}`,
     context.recentTitles.length > 0
       ? `Recently covered titles (avoid these topics): ${context.recentTitles.join("; ")}`
+      : "",
+    context.recentCategories && context.recentCategories.length > 0
+      ? `Recently covered categories (prefer a different one): ${[
+          ...new Set(context.recentCategories),
+        ].join(", ")}`
       : "",
     "Pick one useful topic a developer can apply today and write the insight now.",
   ]

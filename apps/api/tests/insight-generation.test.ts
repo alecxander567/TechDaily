@@ -52,12 +52,15 @@ describe("buildInsightPrompt", () => {
     const prompt = buildInsightPrompt({
       contentDate: "2026-12-18",
       recentTitles: ["Indexes explained", "Idempotency keys"],
+      recentCategories: ["databases", "software-engineering"],
     });
 
     for (const slug of INSIGHT_CATEGORY_SLUGS) {
       expect(prompt.system).toContain(slug);
     }
+    expect(prompt.system).toContain("Cloud Computing");
     expect(prompt.user).toContain("2026-12-18");
     expect(prompt.user).toContain("Indexes explained");
+    expect(prompt.user).toContain("databases, software-engineering");
   });
 });
