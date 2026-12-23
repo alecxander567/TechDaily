@@ -16,6 +16,7 @@ challengesRouter.use(authenticate);
 
 // Register the fixed paths before /:challengeId so they are not captured as ids.
 challengesRouter.get("/attempts", challengesController.myAttempts);
+challengesRouter.post("/today/generate", aiRateLimiter, challengesController.generateToday);
 challengesRouter.get("/", challengesController.list);
 
 challengesRouter.get("/:challengeId", challengesController.detail);

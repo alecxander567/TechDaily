@@ -1,7 +1,15 @@
 import { env } from "../../config/env";
 import { utcDateToCalendarDate } from "../../shared/utils/date";
-import { challengeGenerationService } from "../challenges/challenge-generation.service";
-import { insightGenerationService } from "../insights/insight-generation.service";
+import {
+  challengeGenerationService,
+  challengeSourceKeyForDate,
+} from "../challenges/challenge-generation.service";
+import { challengesRepository } from "../challenges/challenges.repository";
+import {
+  insightGenerationService,
+  insightSourceKeyForDate,
+} from "../insights/insight-generation.service";
+import { insightsRepository } from "../insights/insights.repository";
 import { newsService } from "../news/news.service";
 import { dailyContentRepository } from "./daily-content.repository";
 
@@ -96,5 +104,36 @@ export const dailyContentPublisher = {
       });
     }
     return { contentDate: date, status: "FAILED", challenge, insight, news, errors };
+  },
+
+  /**
+   * Links today's generated challenge and insight once both exist. Used after
+   * an on-demand generation so "Today" shows the day as soon as both parts are
+   * present. Returns null while one part is still missing.
+   */
+  async linkIfComplete(contentDate: Date, now: Date = new Date()) {
+    const existing = await dailyContentRepository.findByDate(contentDate);
+    if (existing?.status === "PUBLISHED" && existing.challengeId && existing.insightId) {
+      return existing;
+    }
+
+    const [challenge, insight] = await Promise.all([
+      challengesRepository.findBySourceKey(challengeSourceKeyForDate(contentDate)),
+      insightsRepository.findBySourceKey(insightSourceKeyForDate(contentDate)),
+    ]);
+    const challengeId = existing?.challengeId ?? challenge?.id ?? null;
+    const insightId = existing?.insightId ?? insight?.id ?? null;
+    if (!challengeId || !insightId) {
+      return null;
+    }
+
+    return dailyContentRepository.upsert({
+      contentDate,
+      timezonePolicy: env.CONTENT_TIMEZONE,
+      status: "PUBLISHED",
+      challengeId,
+      insightId,
+      publishedAt: existing?.publishedAt ?? now,
+    });
   },
 };

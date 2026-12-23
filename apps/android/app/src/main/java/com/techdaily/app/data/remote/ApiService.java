@@ -41,6 +41,9 @@ public interface ApiService {
     Call<ApiDtos.ChallengeListResponse> getChallenges(@Query("page") int page,
                                                      @Query("limit") int limit);
 
+    @POST("challenges/today/generate")
+    Call<ApiDtos.ChallengeDetailResponse> generateTodayChallenge();
+
     @GET("challenges/{challengeId}")
     Call<ApiDtos.ChallengeDetailResponse> getChallenge(@Path("challengeId") String challengeId);
 
@@ -77,6 +80,9 @@ public interface ApiService {
 
     @GET("insights/categories")
     Call<ApiDtos.CategoriesResponse> getInsightCategories();
+
+    @POST("insights/today/generate")
+    Call<ApiDtos.InsightDetailResponse> generateTodayInsight();
 
     @GET("insights/{insightId}")
     Call<ApiDtos.InsightDetailResponse> getInsight(@Path("insightId") String insightId);

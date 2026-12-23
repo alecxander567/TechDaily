@@ -24,6 +24,7 @@ public class ChallengeListViewModel extends ViewModel {
             AppContainer.get().dailyContentRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
+    private final MutableLiveData<Boolean> generating = new MutableLiveData<>(false);
     private final MutableLiveData<Challenge> todayChallenge = new MutableLiveData<>(null);
     private final MutableLiveData<List<Challenge>> challenges = new MutableLiveData<>(null);
 
@@ -35,6 +36,11 @@ public class ChallengeListViewModel extends ViewModel {
     @NonNull
     public LiveData<String> getError() {
         return error;
+    }
+
+    @NonNull
+    public LiveData<Boolean> getGenerating() {
+        return generating;
     }
 
     @NonNull
@@ -66,6 +72,24 @@ public class ChallengeListViewModel extends ViewModel {
             loading.setValue(false);
             if (result.isSuccess()) {
                 challenges.setValue(result.getData());
+            } else {
+                error.setValue(result.getError());
+            }
+        });
+    }
+
+    /** Asks the server to generate today's challenge, then refreshes the screen. */
+    public void generateToday() {
+        if (Boolean.TRUE.equals(generating.getValue())) {
+            return;
+        }
+        generating.setValue(true);
+        error.setValue(null);
+        challengeRepository.generateTodayChallenge(result -> {
+            generating.setValue(false);
+            if (result.isSuccess()) {
+                todayChallenge.setValue(result.getData());
+                loadChallenges();
             } else {
                 error.setValue(result.getError());
             }

@@ -53,6 +53,7 @@ public class InsightListFragment extends Fragment {
         binding.bookmarksButton.setOnClickListener(clicked -> NavHostFragment
                 .findNavController(this)
                 .navigate(R.id.action_insightListFragment_to_bookmarkListFragment));
+        binding.generateButton.setOnClickListener(clicked -> viewModel.generateToday());
 
         binding.categorySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -68,6 +69,13 @@ public class InsightListFragment extends Fragment {
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
+        viewModel.getGenerating().observe(getViewLifecycleOwner(), generating -> {
+            boolean busy = Boolean.TRUE.equals(generating);
+            binding.generateButton.setEnabled(!busy);
+            binding.generateButton.setText(busy
+                    ? R.string.generating_insight_action
+                    : R.string.generate_insight_action);
+        });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
         viewModel.getCategories().observe(getViewLifecycleOwner(), this::renderCategories);

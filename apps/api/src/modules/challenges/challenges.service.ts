@@ -1,5 +1,9 @@
+import { env } from "../../config/env";
 import { AppError } from "../../shared/errors/app-error";
 import { getAiProvider } from "../../integrations/ai/ai-provider.factory";
+import { calendarDateToUtc, dateInTimeZone } from "../../shared/utils/date";
+import { dailyContentPublisher } from "../daily-content/daily-content.publisher";
+import { challengeGenerationService } from "./challenge-generation.service";
 import {
   toChallengeDetail,
   toChallengeSummary,
@@ -47,6 +51,14 @@ export const challengesService = {
 
   async getDetail(challengeId: string) {
     const challenge = await requirePublishedChallenge(challengeId);
+    return toChallengeDetail(challenge);
+  },
+
+  /** Generates today's challenge on demand (idempotent per date). */
+  async generateToday() {
+    const contentDate = calendarDateToUtc(dateInTimeZone(env.CONTENT_TIMEZONE));
+    const challenge = await challengeGenerationService.ensureForDate(contentDate);
+    await dailyContentPublisher.linkIfComplete(contentDate);
     return toChallengeDetail(challenge);
   },
 

@@ -39,6 +39,11 @@ public final class InsightRepository {
                 body -> Mappers.toInsight(body.insight));
     }
 
+    public void generateTodayInsight(@NonNull RepositoryCallback<Insight> callback) {
+        RemoteCalls.enqueue(api.generateTodayInsight(), callback,
+                body -> Mappers.toInsight(body.insight));
+    }
+
     public void getBookmarks(@NonNull RepositoryCallback<List<Bookmark>> callback) {
         RemoteCalls.enqueue(api.getBookmarks(1, PAGE_SIZE), callback,
                 body -> Mappers.toBookmarks(body.items));

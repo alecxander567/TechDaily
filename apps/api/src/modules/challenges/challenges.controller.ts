@@ -18,6 +18,11 @@ export const challengesController = {
     res.status(200).json({ challenge });
   },
 
+  async generateToday(_req: Request, res: Response): Promise<void> {
+    const challenge = await challengesService.generateToday();
+    res.status(200).json({ challenge });
+  },
+
   async hints(req: Request, res: Response): Promise<void> {
     const hints = await challengesService.getHints(challengeIdOf(req));
     res.status(200).json({ hints });

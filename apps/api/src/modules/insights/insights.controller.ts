@@ -27,4 +27,9 @@ export const insightsController = {
     );
     res.status(200).json({ insight });
   },
+
+  async generateToday(_req: Request, res: Response): Promise<void> {
+    const insight = await insightsService.generateToday();
+    res.status(200).json({ insight });
+  },
 };

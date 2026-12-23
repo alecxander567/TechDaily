@@ -20,7 +20,9 @@ import retrofit2.converter.gson.GsonConverterFactory;
 public final class ApiClient {
 
     private static final long CONNECT_TIMEOUT_SECONDS = 15;
-    private static final long READ_TIMEOUT_SECONDS = 20;
+    // On-demand daily content generation can take a while; also covers the
+    // server's cold start on free hosting.
+    private static final long READ_TIMEOUT_SECONDS = 90;
 
     private static ApiService apiService;
     private static TokenStorage tokenStorage;

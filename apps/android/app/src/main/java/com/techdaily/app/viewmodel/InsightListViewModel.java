@@ -19,6 +19,7 @@ public class InsightListViewModel extends ViewModel {
 
     private final InsightRepository insightRepository = AppContainer.get().insightRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> generating = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<List<InsightCategory>> categories = new MutableLiveData<>(null);
     private final MutableLiveData<List<Insight>> insights = new MutableLiveData<>(null);
@@ -29,6 +30,11 @@ public class InsightListViewModel extends ViewModel {
     @NonNull
     public LiveData<Boolean> getLoading() {
         return loading;
+    }
+
+    @NonNull
+    public LiveData<Boolean> getGenerating() {
+        return generating;
     }
 
     @NonNull
@@ -78,6 +84,23 @@ public class InsightListViewModel extends ViewModel {
             loading.setValue(false);
             if (result.isSuccess()) {
                 insights.setValue(result.getData());
+            } else {
+                error.setValue(result.getError());
+            }
+        });
+    }
+
+    /** Asks the server to generate today's insight, then refreshes the screen. */
+    public void generateToday() {
+        if (Boolean.TRUE.equals(generating.getValue())) {
+            return;
+        }
+        generating.setValue(true);
+        error.setValue(null);
+        insightRepository.generateTodayInsight(result -> {
+            generating.setValue(false);
+            if (result.isSuccess()) {
+                load();
             } else {
                 error.setValue(result.getError());
             }

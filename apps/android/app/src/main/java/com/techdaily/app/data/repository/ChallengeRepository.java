@@ -32,6 +32,11 @@ public final class ChallengeRepository {
                 body -> Mappers.toChallenge(body.challenge));
     }
 
+    public void generateTodayChallenge(@NonNull RepositoryCallback<Challenge> callback) {
+        RemoteCalls.enqueue(api.generateTodayChallenge(), callback,
+                body -> Mappers.toChallenge(body.challenge));
+    }
+
     public void getHints(@NonNull String challengeId,
                          @NonNull RepositoryCallback<List<ChallengeHint>> callback) {
         RemoteCalls.enqueue(api.getHints(challengeId), callback,

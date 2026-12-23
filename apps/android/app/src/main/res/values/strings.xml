@@ -56,6 +56,8 @@
     <string name="done_label">Done</string>
     <string name="previous_challenges_title">Previous challenges</string>
     <string name="no_today_challenge">No challenge is published for today yet.</string>
+    <string name="generate_challenge_action">Generate today\'s challenge</string>
+    <string name="generating_challenge_action">Generating challenge…</string>
     <string name="no_challenges">No challenges yet. Check back soon.</string>
     <string name="no_attempts">You have not saved any solutions yet.</string>
     <string name="open_challenge_action">Open challenge</string>
@@ -111,6 +113,8 @@
     <string name="home_bookmarks_subtitle">Saved insights</string>
     <string name="today_insight_title">Today\'s insight</string>
     <string name="no_today_insight">No insight is published for today yet.</string>
+    <string name="generate_insight_action">Generate today\'s insight</string>
+    <string name="generating_insight_action">Generating insight…</string>
     <string name="open_insight_action">Read insight</string>
     <string name="all_categories">All categories</string>
     <string name="category_filter_label">Category</string>

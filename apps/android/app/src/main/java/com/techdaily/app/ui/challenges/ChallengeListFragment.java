@@ -47,9 +47,17 @@ public class ChallengeListFragment extends Fragment {
         binding.attemptsButton.setOnClickListener(clicked -> NavHostFragment
                 .findNavController(this)
                 .navigate(R.id.action_challengeListFragment_to_attemptHistoryFragment));
+        binding.generateButton.setOnClickListener(clicked -> viewModel.generateToday());
 
         viewModel.getLoading().observe(getViewLifecycleOwner(), loading ->
                 binding.progress.setVisibility(Boolean.TRUE.equals(loading) ? View.VISIBLE : View.GONE));
+        viewModel.getGenerating().observe(getViewLifecycleOwner(), generating -> {
+            boolean busy = Boolean.TRUE.equals(generating);
+            binding.generateButton.setEnabled(!busy);
+            binding.generateButton.setText(busy
+                    ? R.string.generating_challenge_action
+                    : R.string.generate_challenge_action);
+        });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
         viewModel.getTodayChallenge().observe(getViewLifecycleOwner(), this::renderToday);

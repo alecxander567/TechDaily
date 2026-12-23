@@ -1,5 +1,9 @@
+import { env } from "../../config/env";
 import { AppError } from "../../shared/errors/app-error";
+import { calendarDateToUtc, dateInTimeZone } from "../../shared/utils/date";
 import { toCategoryWithCount, toInsightDetail, toInsightSummary } from "../../shared/types/insight";
+import { dailyContentPublisher } from "../daily-content/daily-content.publisher";
+import { insightGenerationService } from "./insight-generation.service";
 import { paginated, type Pagination } from "../../shared/utils/pagination";
 import { bookmarksRepository } from "../bookmarks/bookmarks.repository";
 import { quizzesRepository } from "../quizzes/quizzes.repository";
@@ -47,5 +51,13 @@ export const insightsService = {
   async listCategories() {
     const categories = await insightsRepository.listCategoriesWithPublishedCount();
     return categories.map(toCategoryWithCount);
+  },
+
+  /** Generates today's insight on demand (idempotent per date). */
+  async generateToday() {
+    const contentDate = calendarDateToUtc(dateInTimeZone(env.CONTENT_TIMEZONE));
+    const insight = await insightGenerationService.ensureForDate(contentDate);
+    await dailyContentPublisher.linkIfComplete(contentDate);
+    return toInsightDetail(insight);
   },
 };
