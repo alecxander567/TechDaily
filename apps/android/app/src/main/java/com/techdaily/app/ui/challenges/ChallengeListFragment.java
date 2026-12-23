@@ -4,9 +4,13 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -26,6 +30,7 @@ public class ChallengeListFragment extends Fragment {
     private FragmentChallengeListBinding binding;
     private ChallengeListViewModel viewModel;
     private ChallengeAdapter adapter;
+    private AlertDialog blockingDialog;
 
     @Nullable
     @Override
@@ -57,6 +62,11 @@ public class ChallengeListFragment extends Fragment {
             binding.generateButton.setText(busy
                     ? R.string.generating_challenge_action
                     : R.string.generate_challenge_action);
+            if (busy) {
+                showBlockingDialog(R.string.generating_challenge_action);
+            } else {
+                dismissBlockingDialog();
+            }
         });
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
@@ -77,6 +87,7 @@ public class ChallengeListFragment extends Fragment {
         boolean hasChallenge = challenge != null;
         binding.todayCard.setVisibility(hasChallenge ? View.VISIBLE : View.GONE);
         binding.noTodayText.setVisibility(hasChallenge ? View.GONE : View.VISIBLE);
+        binding.generateButton.setVisibility(hasChallenge ? View.GONE : View.VISIBLE);
         if (challenge == null) {
             return;
         }
@@ -98,8 +109,31 @@ public class ChallengeListFragment extends Fragment {
                 .navigate(R.id.action_challengeListFragment_to_challengeDetailFragment, arguments);
     }
 
+    /** One non-cancelable centered dialog used while the AI generates content. */
+    private void showBlockingDialog(@StringRes int messageRes) {
+        if (blockingDialog != null || !isAdded()) {
+            return;
+        }
+        View content = getLayoutInflater().inflate(R.layout.dialog_review_loading, null);
+        TextView message = content.findViewById(R.id.reviewMessage);
+        message.setText(messageRes);
+        blockingDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setView(content)
+                .setCancelable(false)
+                .create();
+        blockingDialog.show();
+    }
+
+    private void dismissBlockingDialog() {
+        if (blockingDialog != null) {
+            blockingDialog.dismiss();
+            blockingDialog = null;
+        }
+    }
+
     @Override
     public void onDestroyView() {
+        dismissBlockingDialog();
         super.onDestroyView();
         binding = null;
     }

@@ -6,9 +6,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -32,6 +36,7 @@ public class InsightListFragment extends Fragment {
     private FragmentInsightListBinding binding;
     private InsightListViewModel viewModel;
     private InsightAdapter adapter;
+    private AlertDialog blockingDialog;
     private final List<InsightCategory> categories = new ArrayList<>();
 
     @Nullable
@@ -75,7 +80,14 @@ public class InsightListFragment extends Fragment {
             binding.generateButton.setText(busy
                     ? R.string.generating_insight_action
                     : R.string.generate_insight_action);
+            if (busy) {
+                showBlockingDialog(R.string.generating_insight_action);
+            } else {
+                dismissBlockingDialog();
+            }
         });
+        viewModel.getTodayInsight().observe(getViewLifecycleOwner(), insight ->
+                binding.generateButton.setVisibility(insight != null ? View.GONE : View.VISIBLE));
         viewModel.getError().observe(getViewLifecycleOwner(),
                 message -> MessageDialog.show(this, message));
         viewModel.getCategories().observe(getViewLifecycleOwner(), this::renderCategories);
@@ -135,8 +147,31 @@ public class InsightListFragment extends Fragment {
                 .navigate(R.id.action_insightListFragment_to_insightDetailFragment, arguments);
     }
 
+    /** One non-cancelable centered dialog used while the AI generates content. */
+    private void showBlockingDialog(@StringRes int messageRes) {
+        if (blockingDialog != null || !isAdded()) {
+            return;
+        }
+        View content = getLayoutInflater().inflate(R.layout.dialog_review_loading, null);
+        TextView message = content.findViewById(R.id.reviewMessage);
+        message.setText(messageRes);
+        blockingDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setView(content)
+                .setCancelable(false)
+                .create();
+        blockingDialog.show();
+    }
+
+    private void dismissBlockingDialog() {
+        if (blockingDialog != null) {
+            blockingDialog.dismiss();
+            blockingDialog = null;
+        }
+    }
+
     @Override
     public void onDestroyView() {
+        dismissBlockingDialog();
         super.onDestroyView();
         binding = null;
     }

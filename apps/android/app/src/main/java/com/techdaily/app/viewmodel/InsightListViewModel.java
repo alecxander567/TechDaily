@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.techdaily.app.data.repository.DailyContentRepository;
 import com.techdaily.app.data.repository.InsightRepository;
 import com.techdaily.app.di.AppContainer;
 import com.techdaily.app.model.Insight;
@@ -18,7 +19,10 @@ import java.util.Objects;
 public class InsightListViewModel extends ViewModel {
 
     private final InsightRepository insightRepository = AppContainer.get().insightRepository();
+    private final DailyContentRepository dailyContentRepository =
+            AppContainer.get().dailyContentRepository();
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
+    private final MutableLiveData<Insight> todayInsight = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> generating = new MutableLiveData<>(false);
     private final MutableLiveData<String> error = new MutableLiveData<>(null);
     private final MutableLiveData<List<InsightCategory>> categories = new MutableLiveData<>(null);
@@ -52,6 +56,11 @@ public class InsightListViewModel extends ViewModel {
         return insights;
     }
 
+    @NonNull
+    public LiveData<Insight> getTodayInsight() {
+        return todayInsight;
+    }
+
     @Nullable
     public String getSelectedCategorySlug() {
         return selectedCategorySlug;
@@ -59,13 +68,21 @@ public class InsightListViewModel extends ViewModel {
 
     public void load() {
         error.setValue(null);
-        insightRepository.getCategories(result -> {
+        dailyContentRepository.getToday(result -> {
             if (result.isSuccess()) {
-                categories.setValue(result.getData());
+                todayInsight.setValue(
+                        result.getData() != null ? result.getData().getInsight() : null);
             } else {
                 error.setValue(result.getError());
             }
-            loadInsights();
+            insightRepository.getCategories(categoryResult -> {
+                if (categoryResult.isSuccess()) {
+                    categories.setValue(categoryResult.getData());
+                } else {
+                    error.setValue(categoryResult.getError());
+                }
+                loadInsights();
+            });
         });
     }
 
